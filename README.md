@@ -11,7 +11,7 @@ Non-developer office worker building and running real things with AI.
 | 𝕏 | [@nabdeuk_ai](https://x.com/nabdeuk_ai) |
 | 크몽 전자책 | [직장인 ChatGPT·Claude AI 업무 자동화 프롬프트 45선 + 실전 가이드](https://kmong.com/self-marketing/779029/v4X9VvVVU3) |
 | 토스 미니앱 | [AI 비서 매칭](https://minion.toss.im/TDXA3Rpe) · 오늘의 말씀카드 v4 |
-| PUBLY 도서 | 《13월의 월급, AI가 찾아줍니다》 (2026-12-09 출간 예정) |
+| PUBLY 도서 | 《13월의 월급, AI가 찾아줍니다》 (2026-12-07 출간) |
 
 ## 📦 Showcase
 - [**grok-team-12**](https://github.com/nabdeuk-ai/grok-team-12) — 혼자서 AI 팀장 12명을 굴리는 방법 (블로그·Threads·TikTok·𝕏·리서치·분석)
