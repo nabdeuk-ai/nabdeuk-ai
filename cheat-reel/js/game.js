@@ -14,7 +14,9 @@ let SCX = 1, SCY = 1;                       // logical -> device pixel scale
 let CABLIVE = { x: 196, y: 80, w: 600, h: 286 }; // current cabinet rect (layout dependent)
 const UI = { t: 0, codex: false, tab: 0, tip: null, tipT: 0 };
 
-const RUN_KEY = 'cheat_reel_run_v1';
+/* v2.1 — the 11-node map is incompatible with a v2.0 save (node ids moved),
+   so the run key is bumped and old saves are simply not offered. */
+const RUN_KEY = 'cheat_reel_run_v2';
 const OPT_KEY = 'cheat_reel_opts_v1';
 const CREW_KEY = 'cheat_reel_crew_v1';
 
