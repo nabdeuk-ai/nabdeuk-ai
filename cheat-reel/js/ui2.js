@@ -64,7 +64,12 @@ function drawPhoneBattle() {
   const ready = S.nudges > 0;
   const rigv = clamp(S.rig / 100, 0, 1);
   uLabel(t('hud.rig'), cabX, rigY + P(11), { size: P(11), color: ready ? PAL.goldHi : C_LABEL });
-  txt(ctx, t('hud.combo', { n: S.combo }), cabX + cabW / 2, rigY + P(11), { size: P(12), color: S.combo > 0 ? PAL.goldHi : 'rgba(160,195,225,0.45)', align: 'center', letter: .4 });
+  if (S.hintPulse > 0) {
+    const a = 0.6 + 0.4 * Math.sin(T * 9);
+    txt(ctx, t('battle.tutorial'), cabX + cabW / 2, rigY + P(11), { size: P(12), color: rgba(PAL.goldHi, a), align: 'center', letter: .2 });
+  } else {
+    txt(ctx, t('hud.combo', { n: S.combo }), cabX + cabW / 2, rigY + P(11), { size: P(12), color: S.combo > 0 ? PAL.goldHi : 'rgba(160,195,225,0.45)', align: 'center', letter: .4 });
+  }
   txt(ctx, ready ? t('hud.rig.ready') + '  ×' + S.nudges : Math.round(S.rig) + '%', cabX + cabW, rigY + P(11), { size: P(12), color: ready ? PAL.goldHi : C_LABEL, align: 'right', letter: .4 });
   bar(ctx, cabX, rigY + P(16), cabW, P(12), rigv, ready ? PAL.gold : PAL.cyan, { r: 5 });
   if (S.aiming && S.nudges > 0) txt(ctx, t('hud.aim'), cabX + cabW / 2, rigY - P(2), { size: P(11), color: PAL.violetHi, align: 'center', letter: .6 });

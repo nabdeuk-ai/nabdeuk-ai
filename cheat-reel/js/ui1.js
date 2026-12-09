@@ -474,6 +474,9 @@ function uMatchPanel(x, y, w, h) {
       : t('battle.pair', { sym: symLabel(last.sym) });
     neonText(ctx, label, x + 12, y + 48, { size: 19, color: '#fff3d4', glow: SYM[last.sym].color, blur: 12, align: 'left', letter: ls(.8) });
     txt(ctx, t('hud.combo', { n: S.combo }), x + w - 12, y + 48, { size: 16, color: PAL.goldHi, align: 'right', letter: 1.6 });
+  } else if (S.hintPulse > 0) {
+    const a = 0.65 + 0.35 * Math.sin(T * 9);
+    txt(ctx, t('battle.tutorial'), x + 12, y + 50, { size: 13.5, color: rgba(PAL.goldHi, a), align: 'left', letter: ls(.4) });
   } else {
     txt(ctx, t('hud.callout.empty'), x + 12, y + 50, { size: TY.body, color: 'rgba(170,210,240,0.7)', align: 'left', letter: ls(.8) });
   }

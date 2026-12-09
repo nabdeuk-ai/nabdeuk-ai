@@ -447,7 +447,6 @@ function evaluateGrid(viaNudge) {
       b.last = null; b.matchCells = []; b.matchOn = 0;
       S.hintPulse = 2.4;
       logLine(t('battle.tutorial'), PAL.goldHi);
-      addFloat(CABLIVE.x + CABLIVE.w / 2, CABLIVE.y + CABLIVE.h + 34, t('battle.tutorial'), { col: PAL.goldHi, size: MODE === 'phone' ? 22 : 15, life: 2.2, vy: -10 });
       sfx('charge', 0.5);
       return;
     }
@@ -473,7 +472,7 @@ function evaluateGrid(viaNudge) {
   b.hand = findHand(S.reels);
   if (b.hand) {
     logLine(t('battle.hand', { name: t(b.hand.key + '.name') }), PAL.goldHi);
-    addFloat(MODE === 'phone' ? 140 : 64, MODE === 'phone' ? 118 : 62, t('battle.hand', { name: t(b.hand.key + '.name') }), { col: PAL.goldHi, size: MODE === 'phone' ? 30 : 20, life: 1.4, vy: -6 });
+    addFloat(MODE === 'phone' ? W / 2 : W / 2, MODE === 'phone' ? 150 : 66, t('battle.hand', { name: t(b.hand.key + '.name') }), { col: PAL.goldHi, size: MODE === 'phone' ? 26 : 19, life: 1.4, vy: -4 });
     flash(0.22); sfx('charge', 0.9); shake(7);
     if (b.hand.heal) {
       S.hp = Math.min(S.maxhp, S.hp + b.hand.heal);
@@ -497,7 +496,6 @@ function evaluateGrid(viaNudge) {
     logLine(label + '  +' + gold + 'g', SYM[sym].color);
     if (tier === 'triple' && sym === 'seven') S.onboarded777 = true;
     if (nudge) {
-      addFloat(CABLIVE.x + CABLIVE.w / 2, CABLIVE.y + CABLIVE.h + 34, tier === 'triple' ? t('battle.nudgetriple') : t('battle.nudgepair'), { col: PAL.goldHi, size: 16, life: 1.3 });
     }
     attackWith(sym, tier);
     if (b.hand && b.hand.retrigger && !b.over) attackWith(sym, tier, true);
