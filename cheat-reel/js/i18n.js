@@ -941,7 +941,8 @@ Object.assign(I18N.ko, {
   'battle.triple': '3개 일치 · {sym}',
   'battle.column': '릴 라인 · {sym}',
   'battle.nudgetriple': '넛지 → 3개 일치',
-  'battle.cursed': '저주받은 칩 −{n} 생명력'
+  'battle.cursed': '저주받은 칩 −{n} 생명력',
+  'item.cursed_chip.fx': '스핀마다 생명력 3 손실. 조작 충전 +2.'
 });
 
 Object.assign(I18N.ja, {
