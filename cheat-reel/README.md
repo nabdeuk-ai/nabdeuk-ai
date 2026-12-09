@@ -3,6 +3,12 @@
 > **RIG YOUR OWN LUCK**
 > 네온 CRT 슬롯 로그라이트. 3×3 릴을 돌리고, **RIG GAUGE**가 차면 원하는 릴을 1칸 **NUDGE**해 3-MATCH를 강제로 만든다.
 
+## 플레이 (GitHub Pages)
+
+- https://nabdeuk-ai.github.io/nabdeuk-ai/cheat-reel/
+- 언어 고정 링크: `?lang=ko` · `?lang=en` · `?lang=ja` · `?lang=zh` (예: `.../cheat-reel/?lang=ko`)
+- 쿼리가 없으면 브라우저 언어를 자동 감지한다(한국어 브라우저 → 한국어).
+
 ## 실행
 
 - 브라우저에서 `index.html`을 그대로 연다 (파일 직접 열기 OK).
