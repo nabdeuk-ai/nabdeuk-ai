@@ -2,7 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#04060d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>CHEAT REEL — RIG YOUR OWN LUCK</title>
 <style>
   @font-face{font-family:'Cinzel';src:url('fonts/Cinzel-900.ttf') format('truetype');font-weight:900;font-display:swap;}
@@ -17,10 +21,15 @@
   @font-face{font-family:'NotoJP';src:url('fonts/NotoJP-700.ttf') format('truetype');font-weight:700;font-display:swap;}
   @font-face{font-family:'NotoSC';src:url('fonts/NotoSC-400.ttf') format('truetype');font-weight:400;font-display:swap;}
   @font-face{font-family:'NotoSC';src:url('fonts/NotoSC-700.ttf') format('truetype');font-weight:700;font-display:swap;}
-  html,body{margin:0;padding:0;height:100%;background:#000;overflow:hidden;}
-  body{display:flex;align-items:center;justify-content:center;}
-  canvas{display:block;background:#000;image-rendering:auto;touch-action:none;}
-  #boot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+  html,body{margin:0;padding:0;height:100%;height:100dvh;background:#04060d;overflow:hidden;overscroll-behavior:none;}
+  body{display:flex;align-items:center;justify-content:center;position:relative;
+       background:#04060d radial-gradient(120% 90% at 50% 0%, #0b1730 0%, #05080f 62%, #02040a 100%);}
+  body::before{content:'';position:fixed;inset:-8%;background:url('assets/bg_vault.webp') center/cover no-repeat;
+       filter:blur(10px) saturate(.8) brightness(.5);opacity:.55;pointer-events:none;}
+  body::after{content:'';position:fixed;inset:0;background:radial-gradient(120% 90% at 50% 45%, rgba(4,6,13,0) 30%, rgba(4,6,13,.9) 100%);pointer-events:none;}
+  canvas{display:block;background:#000;image-rendering:auto;touch-action:none;position:relative;z-index:1;
+         box-shadow:0 0 60px rgba(0,0,0,.85), 0 0 0 1px rgba(120,180,235,.10);}
+  #boot{position:fixed;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;
         color:#8fd8ff;font:600 13px 'Rajdhani',sans-serif;letter-spacing:.4em;background:#04060d;}
   #boot.hide{display:none;}
 </style>
@@ -31,5 +40,7 @@
 <script src="js/kit.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/game.js"></script>
+<script src="js/ui1.js"></script>
+<script src="js/ui2.js"></script>
 </body>
 </html>

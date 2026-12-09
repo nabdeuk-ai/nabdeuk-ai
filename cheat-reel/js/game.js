@@ -9,6 +9,10 @@ const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 DPR = Math.min(2, window.devicePixelRatio || 1);
 let SCR = 'title', T = 0, last = 0, NOW = 0;
+let MODE = 'desk', PXS = 1;                 // layout mode + CSS px per logical px
+let SCX = 1, SCY = 1;                       // logical -> device pixel scale
+let CABLIVE = { x: 196, y: 80, w: 600, h: 286 }; // current cabinet rect (layout dependent)
+const UI = { t: 0, codex: false, tab: 0, tip: null, tipT: 0 };
 
 const RUN_KEY = 'cheat_reel_run_v1';
 const OPT_KEY = 'cheat_reel_opts_v1';
@@ -32,8 +36,13 @@ function ls(n) { return LANG === 'en' ? n : n * 0.5; }
 
 /* ------------------------------------------------------------------ options / crew */
 const OPT = {
-  lang: 'en', crt: 0.5, shake: true, bgm: 0.55, sfx: 0.8
+  lang: 'en', crt: 0.5, shake: true, bgm: 0.55, sfx: 0.8, haptic: true
 };
+const HAPTIC_OK = (() => { try { return typeof navigator !== 'undefined' && !!navigator.vibrate; } catch (e) { return false; } })();
+function vibrate(p) {
+  if (!OPT.haptic) return;
+  try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { }
+}
 let OPT_BACK = 'title';
 
 const PALETTES = [
@@ -54,10 +63,10 @@ const SKINS = [
 ];
 
 const CREW_DEF = [
-  { id: 'knight', key: 'indie_knight', name: 'VAULT-BOUND', role: 'armory.role.knight', tag: 'SHIELD OF THE HOUSE', atk: 34, crit: 0.06, face: [.24, .70, .02, .34] },
-  { id: 'jester', key: 'indie_ranger', name: 'RIGGED JESTER', role: 'armory.role.jester', tag: 'CROSSBOW OF CHANCE', atk: 30, crit: 0.13, face: [.22, .62, .15, .46] },
-  { id: 'oracle', key: 'indie_arcanist', name: 'CRT ORACLE', role: 'armory.role.oracle', tag: 'SIGNAL FROM THE REELS', atk: 28, crit: 0.05, face: [.24, .68, .04, .34] },
-  { id: 'velvet', key: 'velvet', name: 'VELVET', role: 'armory.role.velvet', tag: 'THE HOUSE ALWAYS COLLECTS', atk: 22, crit: 0.08, face: [.12, .52, .02, .30], house: true }
+  { id: 'knight', key: 'indie_knight', name: 'VAULT-BOUND', role: 'armory.role.knight', tag: 'SHIELD OF THE HOUSE', atk: 34, crit: 0.06, face: [.24, .70, .02, .34], head: { y: .885, w: .130 } },
+  { id: 'jester', key: 'indie_ranger', name: 'RIGGED JESTER', role: 'armory.role.jester', tag: 'CROSSBOW OF CHANCE', atk: 30, crit: 0.13, face: [.22, .62, .15, .46], head: { y: .870, w: .105 } },
+  { id: 'oracle', key: 'indie_arcanist', name: 'CRT ORACLE', role: 'armory.role.oracle', tag: 'SIGNAL FROM THE REELS', atk: 28, crit: 0.05, face: [.24, .68, .04, .34], head: { y: .900, w: .135 } },
+  { id: 'velvet', key: 'velvet', name: 'VELVET', role: 'armory.role.velvet', tag: 'THE HOUSE ALWAYS COLLECTS', atk: 22, crit: 0.08, face: [.12, .52, .02, .30], house: true, head: { y: .895, w: .100 } }
 ];
 const DEF = Object.fromEntries(CREW_DEF.map(h => [h.id, h]));
 
@@ -150,13 +159,14 @@ function startAudio() {
   applyAudio();
   if (AU.bgm && OPT.bgm > 0.001) AU.bgm.play().catch(() => { });
 }
-function sfx(name, gain) {
+function sfx(name, gain, rate) {
   if (!AU.live) return;
   const pool = AU.pools[name];
   if (!pool) return;
   const a = pool[AU.idx[name]++ % pool.length];
   try {
     a.currentTime = 0;
+    a.playbackRate = rate || 1;
     a.volume = clamp(OPT.sfx * (gain === undefined ? 1 : gain), 0, 1);
     const p = a.play();
     if (p && p.catch) p.catch(() => { });
@@ -183,6 +193,18 @@ function coinBurst(x, y, n, spread) {
 /* ------------------------------------------------------------------ run data */
 const SYM_KEYS = ['sword', 'shield', 'star', 'goblet', 'bolt', 'dice', 'chip', 'seven'];
 const SYM_POWER = { sword: 1.25, shield: 0.8, star: 0.95, goblet: 1.15, bolt: 1.1, dice: 1.0, chip: 0.85, seven: 1.9 };
+
+/* v2.0 cross-cheat hands — three symbols present on the grid this spin */
+const HANDS = [
+  { id: 'bsl', need: ['sword', 'bolt', 'star'], mul: 1.9, key: 'hand.bsl' },
+  { id: 'agc', need: ['shield', 'goblet', 'chip'], mul: 1.4, heal: 14, key: 'hand.agc' },
+  { id: 'ds', need: ['dice', 'seven'], mul: 1.0, retrigger: 1, key: 'hand.ds' }
+];
+function findHand(grid) {
+  const set = {};
+  grid.forEach(col => col.forEach(s => { set[s] = 1; }));
+  return HANDS.find(h => h.need.every(s => set[s])) || null;
+}
 
 const ITEM_DESC = {
   item_golden_dice: 'item.golden_dice.fx', item_rigged_coin: 'item.rigged_coin.fx',
@@ -213,13 +235,13 @@ const MAP_NODES = [
   { id: 4, type: 'shop', x: 296, y: 394 },
   { id: 5, type: 'altar', x: 640, y: 394 },
   { id: 6, type: 'elite', x: 984, y: 394 },
-  { id: 7, type: 'battle', x: 452, y: 290 },
+  { id: 7, type: 'shop', x: 452, y: 290 },
   { id: 8, type: 'elite', x: 828, y: 290 },
-  { id: 9, type: 'battle', x: 640, y: 186 },
+  { id: 9, type: 'altar', x: 640, y: 186 },
   { id: 10, type: 'boss', x: 640, y: 92 }
 ];
 const MAP_EDGES = [[1, 2], [1, 3], [2, 4], [2, 5], [3, 5], [3, 6], [4, 7], [5, 7], [5, 8], [6, 8], [7, 9], [8, 9], [9, 10]];
-const NODE_SYM = { start: 'star', battle: 'sword', elite: 'bolt', shop: 'goblet', altar: 'star', boss: 'seven' };
+const NODE_SYM = { start: 'chip', battle: 'sword', elite: 'bolt', shop: 'goblet', altar: 'star', boss: 'seven' };
 const NODE_COL = { start: PAL.em, battle: PAL.cyan, elite: PAL.mag, shop: PAL.gold, altar: PAL.violet, boss: PAL.gold };
 const NODE_LABEL = { battle: 'map.node.battle', elite: 'map.node.elite', shop: 'map.node.shop', altar: 'map.node.altar', boss: 'map.node.boss', start: 'map.start' };
 
@@ -243,13 +265,15 @@ function newRun() {
     gold: 120, hp: st.maxHp, maxhp: st.maxHp,
     stats: st, crew: JSON.parse(JSON.stringify(CREW)),
     relics: [], syn: { crimson: 0, storm: 0, gilded: 0 },
-    rig: 25, nudges: 0, rerolls: st.rerolls,
+    rig: 25, nudges: 1, rerolls: st.rerolls,
     reels: [[0, 0, 0], [0, 0, 0], [0, 0, 0]], preview: [0, 0, 0],
     combo: 0, spinCount: 0, statsLine: { spins: 0, matches: 0, nudges: 0 },
     visited: [1], battle: null, shopStock: null, shopRerolled: false,
     altarCards: null, altarChosen: null, abandonArm: false, paused: false,
     log: [], lastMatch: null, bossIntro: 0, shake: 0, flash: 0, hitstop: 0,
-    floats: [], fx: [], resultT: 0, result: null
+    floats: [], fx: [], resultT: 0, result: null,
+    onboarded777: false, hintPulse: 0, tscale: 1, tscaleT: 1, slow: null, aimT: 0, aimLock: false,
+    vibT: 0
   };
   S.preview = rollPreview();
   S.reels = rollGrid(S.preview);
@@ -298,6 +322,10 @@ function pickSym(avoid) {
   return s;
 }
 function rollPreview() {
+  // v2.0 first-minute rig: 3rd spin of wave 1 is pre-set for a 777 demo
+  if (S && S.battle && S.node === 2 && !S.onboarded777 && S.battle.spinCount === 2 && S.battle.kind === 'battle') {
+    return ['seven', 'seven', 'chip'];
+  }
   const r = Math.random();
   if (r < 0.06) { const s = pickSym(); return [s, s, s]; }
   if (r < 0.44) {
@@ -310,11 +338,15 @@ function rollPreview() {
   const a = pickSym(), b = pickSym([a]), c = pickSym([a, b]);
   return [a, b, c];
 }
+function isTutorialPreview(p) {
+  return !!p && p[0] === 'seven' && p[1] === 'seven' && p[2] === 'chip';
+}
 function rollGrid(preview) {
+  const tut = isTutorialPreview(preview);
   const g = [];
   for (let c = 0; c < 3; c++) {
-    const top = pickSym([preview[c]]);
-    const bot = pickSym([preview[c]]);
+    const top = pickSym([preview[c], tut && c === 2 ? 'seven' : preview[c]]);
+    const bot = tut && c === 2 ? 'seven' : pickSym([preview[c]]);
     g.push([top, preview[c], bot]);
   }
   return g;
@@ -324,16 +356,27 @@ function startSpin() {
   const b = S.battle;
   if (b.spin.active) return;
   const speed = S.relics.indexOf('item_hourglass') >= 0 ? 0.66 : 1;
-  b.spin = { active: true, t: 0, dur: 1.22 * speed, stops: [0.42 * speed, 0.56 * speed, 0.70 * speed], stopped: [false, false, false] };
+  b.spin = {
+    active: true, t: 0, dur: 1.22 * speed,
+    stops: [0.42 * speed, 0.56 * speed, 0.70 * speed], stopped: [false, false, false]
+  };
   b.pending = rollGrid(S.preview);
+  // scrolling strip per column: random filler that lands on the final symbols
+  b.spinStrip = [0, 1, 2].map(c => {
+    const strip = [];
+    for (let i = 0; i < 9; i++) strip.push(pickSym());
+    strip.push(b.pending[c][0], b.pending[c][1], b.pending[c][2]);
+    return strip;
+  });
   b.spinPreview = S.preview.slice();
   S.spinCount++;
+  b.spinCount++;
   S.statsLine.spins++;
+  S.aimT = 0; S.aimLock = false;
   sfx('spin', 0.9);
-  const used = S.preview;
   b.nextAfter = null;
-  b.usedPreview = used;
-  if (!b.safeMissLeft && S.relics.indexOf('item_rigged_coin') < 0) b.safeMissLeft = false;
+  b.usedPreview = S.preview.slice();
+  if (isTutorialPreview(S.preview)) { S.hintPulse = 1.6; logLine(t('battle.tutorial'), PAL.goldHi); }
 }
 function finishSpin() {
   const b = S.battle;
@@ -342,13 +385,14 @@ function finishSpin() {
   S.preview = rollPreview();
   b.matchCells = [];
   b.safeUsed = false;
+  b.spinCount = b.spinCount || 0;
   evaluateGrid(false);
   // rig gain
   const gain = 15 + (S.syn.storm * 4);
   addRig(gain);
   if (S.relics.indexOf('item_cursed_chip') >= 0) {
     S.hp = Math.max(1, S.hp - 3);
-    addFloat(330, 620, t('battle.cursed', { n: 3 }), { col: PAL.crim, size: 15 });
+    addFloat(340, 560, t('battle.cursed', { n: 3 }), { col: PAL.crim, size: 14 });
     sfx('hurt', 0.4);
   }
   saveRunSoon();
@@ -384,29 +428,63 @@ function checkLines(grid) {
 function evaluateGrid(viaNudge) {
   const b = S.battle;
   if (!b || b.over) return;
+  const nudge = viaNudge && typeof viaNudge === 'object' ? viaNudge : null;
   let lines = checkLines(S.reels);
   // RIGGED COIN: first miss of the wave flips into a pair
-  if (!lines.row && !lines.cols.length && !viaNudge && S.relics.indexOf('item_rigged_coin') >= 0 && !b.safeUsed) {
+  if (!lines.row && !lines.cols.length && !nudge && S.relics.indexOf('item_rigged_coin') >= 0 && !b.safeUsed) {
     b.safeUsed = true;
     const c = (Math.random() * 3) | 0;
     S.reels[c][1] = S.reels[(c + 1) % 3][1];
     lines = checkLines(S.reels);
     logLine(t('battle.safemiss'), PAL.cyanHi);
-    addFloat(550, 360, t('battle.safemiss'), { col: PAL.cyanHi, size: 13 });
+    addFloat(560, 500, t('battle.safemiss'), { col: PAL.cyanHi, size: 14, life: 1.4 });
     sfx('match', 0.5);
+  }
+  // v2.0 tutorial: the pre-set 777 spin waits for the player's first nudge
+  if (!nudge && !S.onboarded777 && S.nudges > 0) {
+    const pl = [S.reels[0][1], S.reels[1][1], S.reels[2][1]];
+    if (pl[0] === 'seven' && pl[1] === 'seven' && pl[2] === 'chip' && S.reels[2][2] === 'seven') {
+      b.last = null; b.matchCells = []; b.matchOn = 0;
+      S.hintPulse = 2.4;
+      logLine(t('battle.tutorial'), PAL.goldHi);
+      addFloat(CABLIVE.x + CABLIVE.w / 2, CABLIVE.y + CABLIVE.h + 34, t('battle.tutorial'), { col: PAL.goldHi, size: MODE === 'phone' ? 22 : 15, life: 2.2, vy: -10 });
+      sfx('charge', 0.5);
+      return;
+    }
   }
   if (!lines.row && !lines.cols.length) {
     S.combo = 0;
-    b.last = null;
-    if (!viaNudge) { logLine(t('battle.nomatch'), 'rgba(150,195,230,0.65)'); }
+    b.last = null; b.matchCells = []; b.matchOn = 0; b.hand = null;
+    if (!nudge) { logLine(t('battle.nomatch'), 'rgba(150,195,230,0.75)'); chipFire(); }
     return;
+  }
+  // every winning cell (row AND columns) is highlighted for 350ms
+  const cells = [];
+  if (lines.row) cells.push(...lines.row.cells);
+  lines.cols.forEach(L => cells.push(...L.cells));
+  b.matchCells = cells;
+  b.matchOn = 0.35;
+  const createdTriple = (lines.row && lines.row.kind === 'triple') || lines.cols.length > 0;
+  if (nudge && createdTriple) {
+    addFx({ k: 'ring', x: CABLIVE.x + (nudge.c + .5) * CABLIVE.w / 3, y: CABLIVE.y + CABLIVE.h / 2, r: 70, t: 0, life: .5, col: PAL.gold });
+    vibrate(14);
+  }
+  // v2.0 cross-cheat hand: three symbols present on this grid
+  b.hand = findHand(S.reels);
+  if (b.hand) {
+    logLine(t('battle.hand', { name: t(b.hand.key + '.name') }), PAL.goldHi);
+    addFloat(MODE === 'phone' ? 140 : 64, MODE === 'phone' ? 118 : 62, t('battle.hand', { name: t(b.hand.key + '.name') }), { col: PAL.goldHi, size: MODE === 'phone' ? 30 : 20, life: 1.4, vy: -6 });
+    flash(0.22); sfx('charge', 0.9); shake(7);
+    if (b.hand.heal) {
+      S.hp = Math.min(S.maxhp, S.hp + b.hand.heal);
+      addFloat(340, 566, t('battle.heal', { n: b.hand.heal }), { col: PAL.em, size: 20 });
+    }
   }
   if (lines.row) {
     const L = lines.row;
     const tier = L.kind;
     S.combo++;
     S.statsLine.matches++;
-    b.matchCells = L.cells.slice();
     const sym = L.sym;
     const gold = tier === 'triple'
       ? Math.round((12 + S.wave * 2) * S.stats.goldMul * (1 + S.syn.gilded * 0.25))
@@ -414,38 +492,90 @@ function evaluateGrid(viaNudge) {
     S.gold += gold;
     b.last = { tier, sym, at: 0 };
     const label = tier === 'triple'
-      ? (sym === 'seven' ? t('battle.jackpot') : t('battle.triple', { sym: SYM[sym].label }))
-      : t('battle.pair', { sym: SYM[sym].label });
+      ? (sym === 'seven' ? t('battle.jackpot') : t('battle.triple', { sym: symLabel(sym) }))
+      : t('battle.pair', { sym: symLabel(sym) });
     logLine(label + '  +' + gold + 'g', SYM[sym].color);
-    if (viaNudge) addFloat(650, 330, t('battle.nudgetriple'), { col: PAL.goldHi, size: 15 });
+    if (tier === 'triple' && sym === 'seven') S.onboarded777 = true;
+    if (nudge) {
+      addFloat(CABLIVE.x + CABLIVE.w / 2, CABLIVE.y + CABLIVE.h + 34, tier === 'triple' ? t('battle.nudgetriple') : t('battle.nudgepair'), { col: PAL.goldHi, size: 16, life: 1.3 });
+    }
     attackWith(sym, tier);
+    if (b.hand && b.hand.retrigger && !b.over) attackWith(sym, tier, true);
   }
   lines.cols.forEach((L) => {
     if (S.battle.over) return;
     S.statsLine.matches++;
     attackWith(L.sym, 'column');
-    logLine(t('battle.column', { sym: SYM[L.sym].label }), SYM[L.sym].color);
+    if (b.hand && b.hand.retrigger && !S.battle.over) attackWith(L.sym, 'column', true);
+    logLine(t('battle.column', { sym: symLabel(L.sym) }), SYM[L.sym].color);
   });
   markMatchFx();
+  // boss phase 3: the seized symbol steals gold
+  if (b.bossFx && b.bossFx.seizeSym && cells.some(([, r]) => true)) {
+    const seized = cells.some(([c, r]) => S.reels[c][r] === b.bossFx.seizeSym);
+    if (seized && S.gold > 0) {
+      const steal = Math.max(5, Math.round(S.gold * 0.15));
+      S.gold -= steal;
+      logLine(t('battle.seized', { n: steal }), PAL.crimHi);
+      addFloat(CABLIVE.x + CABLIVE.w / 2, CABLIVE.y + 30, t('battle.seized', { n: steal }), { col: PAL.crimHi, size: 18, life: 1.4 });
+    }
+  }
 }
 function markMatchFx() {
   const b = S.battle;
   if (!b) return;
-  b.matchOn = 0.55;
+  b.matchOn = 0.35;
+}
+/* a spin with no line still chips the enemy — no dead turns */
+function chipFire() {
+  const row = [S.reels[0][1], S.reels[1][1], S.reels[2][1]];
+  let dmg = 0, heal = 0;
+  row.forEach(sym => {
+    if (sym === 'shield') heal += 2;
+    else if (sym === 'goblet') heal += 1;
+    else dmg += Math.max(2, Math.round(3 * (SYM_POWER[sym] || 1)));
+  });
+  const targets = aliveEnemies();
+  if (dmg > 0 && targets.length) {
+    const tg = targets[0];
+    tg.hp -= dmg; tg.flash = 1; tg.hit = 0.3;
+    S.battle.dmgDealt += dmg;
+    addFloat(tg.x + (Math.random() * 16 - 8), (tg.plateY !== undefined ? tg.plateY : tg.y - tg.h - 40) - 22, fmt(dmg), { col: PAL.steel, size: 20 });
+    addFx({ k: 'hitfx', x: tg.x, y: tg.y - tg.h * .6, t: 0, life: .24, col: SYM.chip.color, small: true });
+    sfx('match', 0.35);
+    logLine(t('battle.chipfire', { n: dmg }), 'rgba(180,220,250,0.8)');
+    if (tg.hp <= 0) killEnemy(tg);
+    if (!aliveEnemies().length) winWave();
+  } else if (heal > 0) {
+    S.hp = Math.min(S.maxhp, S.hp + heal);
+    addFloat(340, 566, '+' + heal, { col: PAL.em, size: 18 });
+  }
+}
+function slowmo(scale, dur) {
+  if (!S) return;
+  if (S.slow && S.slow.t < S.slow.dur && S.slow.scale <= scale) return;
+  S.slow = { scale, dur, t: 0 };
 }
 function nudgeColumn(c, dir) {
   if (SCR !== 'battle' || !S || !S.battle || S.battle.over) return;
   const b = S.battle;
   if (b.spin.active || b.nudgeLock > 0 || S.nudges <= 0) { sfx('deny', 0.5); return; }
-  if (dir > 0) S.reels[c] = [S.reels[c][2], S.reels[c][0], S.reels[c][1]];
-  else S.reels[c] = [S.reels[c][1], S.reels[c][2], S.reels[c][0]];
+  let d = dir;
+  const invert = !!(b.bossFx && b.bossFx.nudgeInvert);
+  if (invert) d = -d;
+  const from = S.reels[c].slice();
+  const rot = d > 0 ? [from[2], from[0], from[1]] : [from[1], from[2], from[0]];
+  b.nudgeAnim = { c, dir: d, t: 0, dur: 0.14, strip: from };
+  b.nudgePending = rot;
   S.nudges--;
   S.statsLine.nudges++;
-  b.nudgeLock = 0.35;
+  b.nudgeLock = 0.42;
+  NUDGESEL = c;
+  S.kbAim = false;
   sfx('nudge', 0.9);
-  shake(5);
-  addFx({ k: 'ring', x: 232 + (c + 0.5) * 212, y: 226, r: 40, t: 0, life: 0.4, col: PAL.cyan });
-  evaluateGrid(true);
+  shake(5); vibrate(12);
+  addFx({ k: 'ring', x: CABLIVE.x + (c + .5) * CABLIVE.w / 3, y: CABLIVE.y + CABLIVE.h / 2, r: 44, t: 0, life: .4, col: PAL.cyan });
+  if (invert) logLine(t('boss.fx2'), PAL.crimHi);
   saveRunSoon();
 }
 function rerollPreview() {
@@ -477,9 +607,34 @@ function makeEnemies(kind, wave) {
     const pool = ['goblin', 'shark', 'dealer'];
     const picks = pool.slice().sort(() => Math.random() - 0.5);
     const xs = [905, 1048, 1190];
-    picks.forEach((k, i) => out.push(mkEnemy(k, Math.round((110 + wave * 24) * scale), i, i, xs[i])));
+    picks.forEach((k, i) => out.push(mkEnemy(k, Math.round((70 + wave * 20) * scale), i, i, xs[i])));
   }
   return out;
+}
+/* place enemies + nameplates for the active layout (desktop / phone) */
+function layoutEnemies() {
+  const b = S && S.battle;
+  if (!b) return;
+  const ph = MODE === 'phone';
+  const cabY = Math.round(H * 0.395);
+  const floor = ph ? cabY - 30 : 690;
+  b.enemies.forEach((e, i) => {
+    if (e.boss) {
+      e.x = ph ? W / 2 : 1046;
+      e.y = floor;
+      e.h = ph ? Math.min(250, Math.round(H * 0.16)) : 236;
+    } else if (b.kind === 'elite') {
+      e.x = ph ? (i ? W * 0.68 : W * 0.30) : (i ? 950 : 1105);
+      e.y = floor;
+      e.h = i ? (ph ? Math.round(H * 0.115) : 176) : (ph ? Math.round(H * 0.15) : 214);
+    } else {
+      const xs = ph ? [W * 0.20, W * 0.50, W * 0.80] : [880, 1012, 1144];
+      e.x = xs[i] === undefined ? xs[2] : xs[i];
+      e.y = floor;
+      e.h = ph ? Math.round(H * 0.115) : 168;
+    }
+    e.plateY = e.y - e.h - (ph ? 92 : 76);
+  });
 }
 function mkEnemy(id, hp, slot, idx, x) {
   const d = ENEMY_DEF[id];
@@ -497,8 +652,10 @@ function startBattle(kind) {
     kind, enemies: makeEnemies(kind, S.node), spin: { active: false, t: 0, dur: 1, stops: [0, 0, 0], stopped: [true, true, true] },
     over: false, clearT: 0, clearDone: false, defeatT: 0,
     spinCount: 0, safeUsed: false, last: null, matchCells: [], matchOn: 0, nudgeLock: 0,
-    heroPose: [0, 0, 0], log: [], dmgDealt: 0, dmgTaken: 0
+    heroPose: [0, 0, 0], log: [], dmgDealt: 0, dmgTaken: 0,
+    nudgeAnim: null, bossFx: null, hand: null, hitT: 0
   };
+  layoutEnemies();
   S.hp = Math.min(S.maxhp, Math.max(S.hp, 1));
   S.rerolls = S.stats.rerolls;
   if (S.relics.indexOf('item_golden_dice') >= 0) S.rerolls++;
@@ -517,7 +674,7 @@ function startBattle(kind) {
   saveRun();
 }
 
-function attackWith(sym, tier) {
+function attackWith(sym, tier, retrig) {
   const b = S.battle;
   if (!b || b.over) return;
   const targets = aliveEnemies();
@@ -525,13 +682,15 @@ function attackWith(sym, tier) {
   const comboMul = 1 + Math.min(2.0, S.combo * 0.07) * (1 + (S.stats.comboDmg || 0));
   const base = (30 + S.wave * 5) * (tier === 'triple' ? 2.9 : tier === 'pair' ? 1.0 : 2.0);
   const synMul = 1 + S.syn.crimson * 0.18;
+  const handMul = b.hand ? (tier === 'pair' ? 1 + (b.hand.mul - 1) * 0.45 : b.hand.mul) : 1;
+  const rMul = retrig ? 0.7 : 1;
   const critBonus = (S.relics.indexOf('item_lucky_clover') >= 0 ? 0.08 : 0) + S.syn.gilded * 0.06;
   const baseCrit = clamp(S.stats.crit + critBonus + (sym === 'goblet' ? 0.06 : 0), 0, 0.75);
 
   const hit = (target, mul) => {
     if (!target || !target.alive) return 0;
     const crit = Math.random() < baseCrit;
-    let dmg = base * (SYM_POWER[sym] || 1) * mul * comboMul * synMul * S.stats.dmgMul;
+    let dmg = base * (SYM_POWER[sym] || 1) * mul * comboMul * synMul * handMul * rMul * S.stats.dmgMul;
     if (sym === 'seven') dmg *= 1.25;
     dmg *= (0.9 + Math.random() * 0.2);
     if (crit) dmg *= 1.9;
@@ -539,11 +698,16 @@ function attackWith(sym, tier) {
     target.hp -= dmg;
     target.flash = 1; target.hit = 0.32;
     b.dmgDealt += dmg;
-    addFloat(target.x + (Math.random() * 24 - 12), target.y - target.h - 12 + Math.random() * 20, fmt(dmg), {
-      col: crit ? PAL.goldHi : (SYM[sym].color), crit, size: crit ? 34 : 26
+    // damage lane: above the nameplate, never on the HP bar / DOWN label
+    const fy = (target.plateY === undefined ? target.y - target.h - 34 : target.plateY) - 20 - Math.random() * 8;
+    addFloat(target.x + (Math.random() * 26 - 13), fy, fmt(dmg), {
+      col: crit ? PAL.goldHi : SYM[sym].color, crit, size: crit ? 34 : 26,
+      label: crit ? t('hud.critlabel') : null
     });
-    if (crit) { sfx('crit', 0.9); shake(9); flash(0.18); } else sfx('match', 0.6);
-    if (sym === 'seven') coinBurst(target.x, target.y - target.h * 0.5, 14, 3);
+    addFx({ k: 'hitfx', x: target.x, y: target.y - target.h * 0.58, t: 0, life: crit ? 0.3 : 0.24, col: SYM[sym].color, crit, big: tier === 'triple' || tier === 'column' });
+    if (crit) { sfx('crit', 0.9); shake(9); flash(0.18); vibrate([0, 18, 30, 26]); }
+    else sfx('match', 0.55);
+    if (sym === 'seven' && (tier === 'triple' || tier === 'column')) coinBurst(target.x, target.y - target.h * 0.5, 14, 3);
     if (target.hp <= 0) killEnemy(target);
     return dmg;
   };
@@ -551,15 +715,15 @@ function attackWith(sym, tier) {
   // hero pose
   const heroIdx = sym === 'sword' ? 0 : sym === 'bolt' ? 2 : sym === 'goblet' ? 1 : 0;
   b.heroPose[heroIdx] = 1;
-
   if (tier === 'triple' || tier === 'column') {
+    slowmo(tier === 'triple' ? 0.35 : 0.5, tier === 'triple' ? 0.45 : 0.25);
     if (S.relics.indexOf('item_crown777') >= 0 && sym === 'seven') {
       S.hp = Math.min(S.maxhp, S.hp + Math.round(S.maxhp * 0.12));
-      addFloat(360, 640, t('battle.heal', { n: Math.round(S.maxhp * 0.12) }), { col: PAL.em, size: 20 });
+      addFloat(360, 566, t('battle.heal', { n: Math.round(S.maxhp * 0.12) }), { col: PAL.em, size: 22 });
     }
     if (S.syn.crimson > 0) {
       S.hp = Math.min(S.maxhp, S.hp + S.syn.crimson * 2);
-      addFloat(430, 640, '+' + (S.syn.crimson * 2), { col: PAL.crimHi, size: 14 });
+      addFloat(430, 566, '+' + (S.syn.crimson * 2), { col: PAL.crimHi, size: 16 });
     }
   }
 
@@ -573,11 +737,11 @@ function attackWith(sym, tier) {
       addFx({ k: 'bolt', x0: sx, y0: sy, x1: t2.x, y1: t2.y - t2.h * 0.6, t: 0, life: 0.34, col: PAL.violet });
       hit(t2, 0.35 * (1 + S.syn.storm * 0.2));
     }
-    shake(10); flash(0.2); b.hitstop = 0.06;
+    shake(10); flash(0.2); S.hitstop = Math.max(S.hitstop, 0.06);
   } else if (sym === 'bolt') {
     const list = targets.slice(0, 1 + S.syn.storm);
     list.forEach((tg, i) => {
-      addFx({ k: 'bolt', x0: 600 - 40, y0: 520, x1: tg.x, y1: tg.y - tg.h * 0.6, t: 0, life: 0.4, col: i ? PAL.violetHi : PAL.violet });
+      addFx({ k: 'bolt', x0: 600 - 40, y0: 520, x1: tg.x, y1: tg.y - tg.h * 0.6, t: 0, life: 0.4, col: i ? PAL.violetHi : PAL.orange });
       hit(tg, i ? 0.55 : 1.0);
     });
     shake(8); flash(0.16);
@@ -593,12 +757,12 @@ function attackWith(sym, tier) {
     });
     const g = Math.round(10 * S.stats.goldMul);
     S.gold += g;
-    addFloat(560, 600, '+' + g + 'g', { col: PAL.goldHi, size: 18 });
+    addFloat(560, 596, '+' + g + 'g', { col: PAL.goldHi, size: 18 });
     flash(0.2); shake(7);
   } else if (sym === 'shield') {
     const heal = Math.round(3 + S.wave * 0.6);
     S.hp = Math.min(S.maxhp, S.hp + heal);
-    addFloat(360, 620, t('battle.heal', { n: heal }), { col: PAL.em, size: 20 });
+    addFloat(340, 566, t('battle.heal', { n: heal }), { col: PAL.em, size: 20 });
     addFx({ k: 'ring', x: 380, y: 610, r: 60, t: 0, life: 0.6, col: PAL.em });
     targets.forEach(tg => hit(tg, 0.42));
     sfx('heal', 0.6);
@@ -617,13 +781,17 @@ function attackWith(sym, tier) {
     });
     shake(6);
   } else if (sym === 'seven') {
+    const big = tier === 'triple' || tier === 'column';
     targets.forEach(tg => {
       addFx({ k: 'burst', x: tg.x, y: tg.y - tg.h * 0.55, t: 0, life: 0.7, col: PAL.gold, r: 70 });
       hit(tg, 1.15);
       coinBurst(tg.x, tg.y - tg.h * 0.5, 10, 3.2);
     });
-    addFx({ k: 'j7', x: 640, y: 250, t: 0, life: 1.0, col: PAL.gold });
-    shake(14); flash(0.4); b.hitstop = 0.09; sfx('crit', 1);
+    if (big) {
+      addFx({ k: 'j7', x: W / 2, y: 250, t: 0, life: 1.0, col: PAL.platinum });
+      shake(14); flash(0.4); S.hitstop = Math.max(S.hitstop, 0.1); sfx('crit', 1);
+      slowmo(0.25, 0.9); vibrate([0, 24, 40, 24, 40, 60]);
+    }
   }
   const alive = aliveEnemies();
   if (!alive.length) winWave();
@@ -632,8 +800,8 @@ function attackWith(sym, tier) {
 function killEnemy(e) {
   e.alive = false; e.deadT = 0; e.hp = 0;
   coinBurst(e.x, e.y - e.h * 0.5, 12, 2.8);
-  addFloat(e.x, e.y - e.h - 10, 'DOWN', { col: PAL.goldHi, size: 16 });
-  shake(6);
+  addFloat(e.x, (e.plateY === undefined ? e.y - e.h : e.plateY) + 64, 'DOWN', { col: PAL.goldHi, size: 18, life: 1.2 });
+  shake(6); vibrate(10);
 }
 
 function winWave() {
@@ -644,10 +812,13 @@ function winWave() {
   b.clearDone = true;
   const reward = Math.round((80 + S.node * 26) * S.stats.goldMul * (1 + S.syn.gilded * 0.25));
   S.gold += reward;
-  S.hp = Math.min(S.maxhp, S.hp + 5);
+  const heal = b.kind === 'boss' ? 0 : (S.node === 2 ? 20 : 15);
+  S.hp = Math.min(S.maxhp, S.hp + heal);
   S.lastReward = reward;
+  S.lastHeal = heal;
   sfx(b.kind === 'boss' ? 'victory' : 'clear', 1);
   flash(0.35);
+  if (b.kind === 'boss') slowmo(0.3, 1.2);
   logLine(t('battle.clear') + '  +' + reward + 'g', PAL.goldHi);
 }
 function bossPhaseCheck() {
@@ -661,20 +832,26 @@ function bossPhaseCheck() {
     boss.phase = want;
     boss.interval = want === 3 ? 4.8 : want === 2 ? 5.6 : 6.8;
     boss.timer = Math.min(boss.timer, 1.4);
+    b.bossFx = {
+      mask: want >= 1,
+      nudgeInvert: want >= 2,
+      seizeSym: want >= 3 ? (b.bossFx && b.bossFx.seizeSym) || SYM_KEYS[(Math.random() * 7) | 0] : null
+    };
     sfx('boss', 0.5); shake(10); flash(0.2);
     logLine(t('battle.phase', { n: want }), PAL.crimHi);
+    logLine(want === 3 ? t('boss.fx3', { sym: SYM[b.bossFx.seizeSym].label }) : want === 2 ? t('boss.fx2') : t('boss.fx1'), PAL.crimHi);
   }
 }
 
 function enemyAttack(e) {
   const b = S.battle;
   e.lunge = 0.45;
-  const dmgBase = e.boss ? 9 + e.phase * 2 : e.elite ? 7 + S.wave * 0.45 : 4.5 + S.wave * 0.42;
+  const dmgBase = (e.boss ? 9 + e.phase * 2 : e.elite ? 7 + S.wave * 0.45 : 4.5 + S.wave * 0.42) * (S.node === 2 ? 0.8 : 1);
   const dmg = Math.max(2, Math.round(dmgBase * (0.85 + Math.random() * 0.3)));
   S.hp -= dmg;
   b.dmgTaken += dmg;
-  addFloat(300 + Math.random() * 160, 600 + Math.random() * 40, '-' + dmg, { col: PAL.crimHi, size: 24 });
-  addFx({ k: 'ring', x: 400, y: 620, r: 44, t: 0, life: 0.35, col: PAL.crim });
+  addFloat(300 + Math.random() * 150, 540 + Math.random() * 14, '-' + dmg, { col: PAL.crimHi, size: 26 });
+  addFx({ k: 'ring', x: 400, y: 610, r: 44, t: 0, life: 0.35, col: PAL.crim });
   shake(8); flash(0.12);
   sfx('hurt', 0.9);
   if (S.hp <= 0) { S.hp = 0; defeat(); }
@@ -689,11 +866,13 @@ function defeat() {
 
 /* ------------------------------------------------------------------ flow / navigation */
 function gotoTitle() {
-  SCR = 'title'; S = S ? S : null; SAVE = !!localStorage.getItem(RUN_KEY);
-  if (S) { S.paused = false; }
+  if (S && S.dead) S = null;
+  SCR = 'title'; SAVE = !!localStorage.getItem(RUN_KEY);
+  if (S) { S.paused = false; S.aiming = false; }
   sfx('click', 0.5);
 }
 function gotoArmory(mode) {
+  if (S && S.dead) S = null;
   ARMORY.mode = mode || 'view';
   ARMORY.sel = 0;
   SCR = 'armory';
@@ -735,6 +914,8 @@ function endRun(victory) {
   if (!S) return;
   S.result = victory ? 'victory' : 'defeat';
   S.resultT = 0;
+  S.dead = true;
+  S.aiming = false;
   SCR = 'end';
   clearRun();
   sfx(victory ? 'victory' : 'defeat', 1);
@@ -761,7 +942,7 @@ function buyItem(idx) {
   S.gold -= item.price;
   S.relics.push(item.id);
   slot.sold = true;
-  SHOPMSG = { text: t('shop.bought', { name: item.name }), t: 0 };
+  SHOPMSG = { text: t('shop.bought', { name: itemName(item) }), t: 0 };
   if (item.id === 'item_lucky_clover') S.stats.crit = clamp(S.stats.crit + 0.08, 0, 0.75);
   if (item.id === 'item_golden_dice' || item.id === 'item_thunder_battery') S.rerolls += 1;
   if (item.id === 'item_neon_magnet') S.stats.goldMul += 0.4;
@@ -773,10 +954,12 @@ function buyItem(idx) {
 let SHOPMSG = null;
 function rerollShop() {
   if (!S || SCR !== 'shop') return;
-  if (S.gold < 40) { sfx('deny', 0.7); SHOPMSG = { text: t('shop.cant'), t: 0 }; return; }
-  S.gold -= 40;
+  const cost = S.shopRerolled ? 40 : 0;
+  if (S.gold < cost) { sfx('deny', 0.7); SHOPMSG = { text: t('shop.cant'), t: 0 }; return; }
+  S.gold -= cost;
   S.shopStock = makeShopStock(4);
-  SHOPMSG = { text: t('battle.rerolled'), t: 0 };
+  S.shopRerolled = true;
+  SHOPMSG = { text: cost ? t('battle.rerolled') : t('shop.freereroll'), t: 0 };
   sfx('reroll', 0.8);
   saveRun();
 }
@@ -819,6 +1002,7 @@ canvas.addEventListener('pointermove', ev => {
   const p = toLocal(ev);
   MOUSE.x = p.x; MOUSE.y = p.y;
   if (DRAG) { DRAG.fn(MOUSE.x); }
+  updateAimAt(p);
 });
 canvas.addEventListener('pointerdown', ev => {
   ev.preventDefault();
@@ -830,24 +1014,35 @@ canvas.addEventListener('pointerdown', ev => {
     if (h.slider) { DRAG = { fn: h.slider }; h.slider(p.x); }
     else { h.fn(); }
   }
+  updateAimAt(p);
 });
+function updateAimAt(p) {
+  if (!S) return;
+  if (SCR !== 'battle' || !S.battle || S.battle.over || S.paused) { S.aiming = false; return; }
+  const c = CABLIVE;
+  const inReels = p.x >= c.x - 14 && p.x <= c.x + c.w + 14 && p.y >= c.y - 34 && p.y <= c.y + c.h + 34;
+  S.aiming = (inReels || !!S.kbAim) && S.nudges > 0 && !S.battle.spin.active;
+}
 window.addEventListener('pointerup', () => { MOUSE.down = false; DRAG = null; });
-canvas.addEventListener('pointerleave', () => { MOUSE.x = -999; MOUSE.y = -999; });
+canvas.addEventListener('pointerleave', () => { MOUSE.x = -999; MOUSE.y = -999; if (S && !S.kbAim) S.aiming = false; });
 
 window.addEventListener('keydown', ev => {
   startAudio();
   const k = ev.key;
   if (k === 'Escape') {
+    if (UI.codex) { UI.codex = false; sfx('click', 0.4); return; }
     if (SCR === 'battle' && S && S.battle && !S.battle.over) { S.paused = !S.paused; sfx('click', 0.5); }
     else if (SCR === 'options') { SCR = OPT_BACK; }
     else if (SCR === 'armory') { SCR = 'title'; }
     else if (SCR === 'shop' || SCR === 'altar') { gotoMap(); }
     return;
   }
+  if ((k === 'c' || k === 'C') && (SCR === 'battle' || SCR === 'map' || SCR === 'title')) { UI.codex = !UI.codex; sfx('click', 0.4); return; }
   if (SCR === 'battle' && S && S.battle && !S.paused) {
+    if (UI.codex) return;
     if (k === ' ') { ev.preventDefault(); startSpin(); }
     if (k === 'r' || k === 'R') rerollPreview();
-    if (k === '1' || k === '2' || k === '3') { NUDGESEL = parseInt(k, 10) - 1; sfx('click', 0.4); }
+    if (k === '1' || k === '2' || k === '3') { NUDGESEL = parseInt(k, 10) - 1; S.kbAim = true; S.aiming = S.nudges > 0; sfx('click', 0.4); }
     if (k === 'ArrowUp') { ev.preventDefault(); nudgeColumn(NUDGESEL, -1); }
     if (k === 'ArrowDown') { ev.preventDefault(); nudgeColumn(NUDGESEL, 1); }
   } else if (SCR === 'title') {
@@ -1331,7 +1526,7 @@ function drawMap() {
 }
 
 /* ------------------------------------------------------------------ battle */
-const CAB = { x: 232, y: 76, w: 636, h: 300 };
+const CAB = { x: 196, y: 80, w: 600, h: 286 };
 function drawBattle() {
   const b = S.battle;
   const bgKey = b.kind === 'boss' ? 'bg_throne' : b.kind === 'elite' ? 'bg_vault' : 'bg_arcade';
@@ -1569,8 +1764,8 @@ function drawMatchPanel() {
   const last = S.battle.last;
   if (last) {
     const label = last.tier === 'triple'
-      ? (last.sym === 'seven' ? t('battle.jackpot') : t('battle.triple', { sym: SYM[last.sym].label }))
-      : t('battle.pair', { sym: SYM[last.sym].label });
+      ? (last.sym === 'seven' ? t('battle.jackpot') : t('battle.triple', { sym: symLabel(last.sym) }))
+      : t('battle.pair', { sym: symLabel(last.sym) });
     neonText(ctx, label, x + 12, y + 42, { size: 15, color: '#fff3d4', glow: SYM[last.sym].color, blur: 12, align: 'left', letter: ls(1.2) });
     txt(ctx, t('hud.combo', { n: S.combo }), x + w - 12, y + 42, { size: 12, color: PAL.goldHi, align: 'right', letter: 2 });
   } else {
@@ -1794,7 +1989,7 @@ function drawShopCard(x, y, w, h, item, slot, idx) {
   glowDisc(ctx, x + 58, y + 70, 60, col, .25);
   iconIn(ctx, item.id, x + 58, y + 66, 84);
   // name
-  fitText(ctx, item.name, x + 110, y + 32, w - 130, { size: 15, color: '#f2f8ff', glow: col, blur: 9, align: 'left', letter: .6 });
+  fitText(ctx, itemName(item), x + 110, y + 32, w - 130, { size: 15, color: '#f2f8ff', glow: col, blur: 9, align: 'left', letter: .6 });
   pill(ctx, x + 110, y + 46, 76, 18, t('rar.' + item.rar.toLowerCase()), col, { size: 7, letter: ls(.8) });
   pill(ctx, x + 194, y + 46, 92, 18, t(ITEM_TAG[item.tag] || 'tag.luck'), col, { size: 7, letter: ls(.6) });
   wrapText(t(ITEM_DESC[item.id]), x + 110, y + 82, w - 130, 13, 8.8, { color: 'rgba(190,220,245,0.85)', maxLines: 3 });
@@ -1999,21 +2194,30 @@ function drawEnd() {
 }
 
 /* ------------------------------------------------------------------ update */
-function updateBattle(dt) {
+function updateBattle(rawDt) {
   const b = S.battle;
   if (!b) return;
-  if (S.shake > 0) S.shake = Math.max(0, S.shake - dt * 40);
-  if (S.flash > 0) S.flash = Math.max(0, S.flash - dt * 3.2);
-  if (S.bossIntro > 0) { S.bossIntro = Math.max(0, S.bossIntro - dt); return; }
+  if (S.shake > 0) S.shake = Math.max(0, S.shake - rawDt * 40);
+  if (S.flash > 0) S.flash = Math.max(0, S.flash - rawDt * 3.2);
+  if (S.slow) { S.slow.t += rawDt; if (S.slow.t >= S.slow.dur) S.slow = null; }
+  // bullet-time while aiming a nudge (cap 4.5s, 120ms ease)
+  const canAim = !!S.aiming && !b.over && !S.paused;
+  if (canAim) S.aimT += rawDt; else { S.aimT = 0; S.aimLock = false; }
+  if (S.aimT > 4.5) { S.aimLock = true; S.aiming = false; }
+  let target = S.slow ? S.slow.scale : 1;
+  if (canAim && !S.aimLock && !S.slow) target = 0.18;
+  S.tscale += (target - S.tscale) * (1 - Math.exp(-rawDt / 0.055));
+  const dt = rawDt * S.tscale;
+
+  if (S.bossIntro > 0) { S.bossIntro = Math.max(0, S.bossIntro - rawDt); return; }
   if (b.over) {
-    b.clearT += dt;
+    b.clearT += rawDt;
     if (b.defeat) {
-      b.defeatT += dt;
+      b.defeatT += rawDt;
       if (b.defeatT > 1.8) endRun(false);
       return;
     }
-    // boss victory
-    b.enemies.forEach(e => { if (!e.alive) e.deadT += dt; });
+    b.enemies.forEach(e => { if (!e.alive) e.deadT += rawDt; });
     if (S.node === 10) {
       if (b.clearT > 2.4) endRun(true);
       return;
@@ -2021,7 +2225,18 @@ function updateBattle(dt) {
     if (b.clearT > 2.2) { gotoMap(); }
     return;
   }
-  if (S.hitstop > 0) { S.hitstop = Math.max(0, S.hitstop - dt); return; }
+  if (S.hitstop > 0) { S.hitstop = Math.max(0, S.hitstop - rawDt); return; }
+
+  // nudge column animation (real time, crisp)
+  if (b.nudgeAnim) {
+    const a = b.nudgeAnim;
+    a.t += rawDt;
+    if (a.t >= a.dur) {
+      S.reels[a.c] = b.nudgePending;
+      b.nudgeAnim = null;
+      evaluateGrid({ c: a.c, dir: a.dir });
+    }
+  }
 
   // spin
   if (b.spin.active) {
@@ -2029,18 +2244,22 @@ function updateBattle(dt) {
     for (let c = 0; c < 3; c++) {
       if (!b.spin.stopped[c] && b.spin.t >= b.spin.stops[c]) {
         b.spin.stopped[c] = true;
-        sfx('stop', 0.5);
+        sfx('stop', 0.5, 1 + c * 0.16);
+        vibrate(6);
+        b.stopBounce = b.stopBounce || [0.06, 0.06, 0.06];
+        b.stopBounce[c] = 0.06;
       }
     }
     if (b.spin.t >= b.spin.dur) finishSpin();
   }
-  b.nudgeLock = Math.max(0, b.nudgeLock - dt);
-  b.matchOn = Math.max(0, b.matchOn - dt);
+  if (b.stopBounce) b.stopBounce = b.stopBounce.map(t => Math.max(0, t - rawDt));
+  b.nudgeLock = Math.max(0, b.nudgeLock - rawDt);
+  b.matchOn = Math.max(0, b.matchOn - rawDt);
   if (b.last) b.last.at += dt;
 
   // enemies
   b.enemies.forEach(e => {
-    if (!e.alive) { e.deadT += dt; return; }
+    if (!e.alive) { e.deadT += rawDt; return; }
     e.flash = Math.max(0, e.flash - dt * 4.5);
     e.hit = Math.max(0, e.hit - dt);
     e.lunge = Math.max(0, e.lunge - dt);
@@ -2053,27 +2272,35 @@ function updateBattle(dt) {
   if (S.node === 10) bossPhaseCheck();
   if (S.hp <= 0 && !b.over) defeat();
 
-  S.floats.forEach(f => { });
-  if (SHOPMSG) { SHOPMSG.t += dt; if (SHOPMSG.t > 2.5) SHOPMSG = null; }
-  saveTimer -= dt;
+  if (SHOPMSG) { SHOPMSG.t += rawDt; if (SHOPMSG.t > 2.5) SHOPMSG = null; }
+  saveTimer -= rawDt;
   if (saveTimer <= 0 && saveTimer > -1) { saveRun(); saveTimer = -2; }
 }
 function update(dt) {
-  if (S && S.shake > 0 && SCR !== 'battle') S.shake = Math.max(0, S.shake - dt * 40);
-  if (S && SCR !== 'battle' && S.flash > 0) S.flash = Math.max(0, S.flash - dt * 3.2);
+  if (S && SCR !== 'battle') {
+    if (S.shake > 0) S.shake = Math.max(0, S.shake - dt * 40);
+    if (S.flash > 0) S.flash = Math.max(0, S.flash - dt * 3.2);
+  }
+  if (S && SCR !== 'battle') {
+    if (S.slow) { S.slow.t += dt; if (S.slow.t >= S.slow.dur) S.slow = null; }
+    const target = 1;
+    S.tscale += (target - S.tscale) * (1 - Math.exp(-dt / 0.055));
+  }
   if (SCR === 'battle' && S && !S.paused) updateBattle(dt);
   else if (SCR === 'battle' && S && S.paused) { if (SHOPMSG) { SHOPMSG.t += dt; if (SHOPMSG.t > 2.5) SHOPMSG = null; } }
+  S && (S.hintPulse = Math.max(0, (S.hintPulse || 0) - dt));
+  if (UI) UI.t += dt;
 }
 
 /* ------------------------------------------------------------------ render */
-function render() {
+function render(dt) {
   HOTS = [];
   HOVER = null;
   const h = hitTest(MOUSE);
   HOVER = h ? h.id : null;
   canvas.style.cursor = h ? 'pointer' : 'default';
 
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.setTransform(SCX, 0, 0, SCY, 0, 0);
   ctx.clearRect(0, 0, W, H);
   ctx.fillStyle = '#04060d'; ctx.fillRect(0, 0, W, H);
 
@@ -2081,19 +2308,9 @@ function render() {
   if (S && OPT.shake && S.shake > 0) { sx = (Math.random() - .5) * S.shake; sy = (Math.random() - .5) * S.shake; }
   ctx.save();
   ctx.translate(sx, sy);
-  switch (SCR) {
-    case 'title': drawTitle(); break;
-    case 'armory': drawArmory(); break;
-    case 'options': drawOptions(); break;
-    case 'map': drawMap(); break;
-    case 'battle': drawBattle(); break;
-    case 'shop': drawShop(); break;
-    case 'altar': drawAltar(); break;
-    case 'end': drawEnd(); break;
-    default: drawTitle();
-  }
+  uiRender(dt || 0.016);
   ctx.restore();
-  post(ctx, { scan: clamp(OPT.crt, 0, 1) * 0.26, flash: S ? S.flash : 0, vig: .5, grain: .07 });
+  post(ctx, { scan: clamp(OPT.crt, 0, 1) * 0.24, flash: S ? S.flash : 0, vig: MODE === 'phone' ? .34 : .5, grain: .06 });
 }
 
 /* ------------------------------------------------------------------ boot */
@@ -2134,17 +2351,38 @@ async function init() {
   requestAnimationFrame(frame);
 }
 function resize() {
-  const scale = Math.min(window.innerWidth / W, window.innerHeight / H);
-  canvas.width = Math.round(W * DPR);
-  canvas.height = Math.round(H * DPR);
-  canvas.style.width = Math.round(W * scale) + 'px';
-  canvas.style.height = Math.round(H * scale) + 'px';
+  const iw = Math.max(280, window.innerWidth || 1280);
+  const ih = Math.max(280, window.innerHeight || 720);
+  const ar = iw / ih;
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  MODE = ar < 0.95 ? 'phone' : 'desk';
+  let cssW, cssH, scale;
+  if (MODE === 'phone') {
+    W = 720; H = Math.min(1900, Math.round(720 / ar));
+    scale = iw / W;
+    cssW = iw; cssH = ih;
+    canvas.width = Math.max(1, Math.round(iw * DPR));
+    canvas.height = Math.max(1, Math.round(ih * DPR));
+  } else {
+    W = 1280; H = 720;
+    scale = Math.min(iw / W, ih / H);
+    cssW = Math.round(W * scale); cssH = Math.round(H * scale);
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+  }
+  canvas.style.width = cssW + 'px';
+  canvas.style.height = cssH + 'px';
+  PXS = scale || 1;
+  SCX = canvas.width / W;
+  SCY = canvas.height / H;
+  document.documentElement.style.setProperty('--fill', cssW + 'px');
+  layoutEnemies();
 }
 function frame(ms) {
   const dt = Math.min(0.1, (ms - last) / 1000);
   last = ms; NOW = ms; T += dt;
   update(dt);
-  render();
+  render(dt);
   requestAnimationFrame(frame);
 }
 
@@ -2177,7 +2415,38 @@ window.CR = {
   grid: () => S ? S.reels.map(c => c.slice()) : null,
   save: () => localStorage.getItem(RUN_KEY),
   forceBattle: (kind) => { startBattle(kind || 'battle'); },
-  state: () => ({ scr: SCR, lang: LANG, node: S && S.node, gold: S && S.gold, hp: S && S.hp, relics: S && S.relics.slice(), syn: S && S.syn, nudges: S && S.nudges, rig: S && S.rig, combo: S && S.combo, enemies: S && S.battle ? S.battle.enemies.map(e => ({ id: e.id, hp: e.hp, alive: e.alive })) : null, paused: S && S.paused, spin: S && S.battle ? S.battle.spin.active : null })
+  aim: (on) => { if (S) { S.aiming = !!on; S.kbAim = !!on; } },
+  codex: (on) => { UI.codex = on === undefined ? !UI.codex : !!on; },
+  setNudges: (n) => { if (S) S.nudges = n; },
+  setGrid: (g) => { if (S) S.reels = g.map(c => c.slice()); },
+  evalG: (n) => { if (S && S.battle) evaluateGrid(n ? { c: 0, dir: 1 } : false); },
+  fxKinds: () => S ? S.fx.map(f => f.k) : [],
+  hots: () => HOTS.map(h => ({ id: h.id, x: Math.round(h.x), y: Math.round(h.y), w: Math.round(h.w), h: Math.round(h.h) })),
+  floats: () => S ? S.floats.map(f => f.text) : [],
+  hand: () => S && S.battle && S.battle.hand ? S.battle.hand.id : null,
+  bossFx: () => S && S.battle ? S.battle.bossFx : null,
+  hitBoss: (p) => { if (S && S.battle) { const e = S.battle.enemies[0]; if (e) { e.hp = e.maxhp * p; bossPhaseCheck(); } } },
+  state: () => ({
+    scr: SCR, lang: LANG, mode: MODE, w: W, h: H, pxs: +PXS.toFixed(3),
+    node: S && S.node, gold: S && S.gold, hp: S && S.hp, maxhp: S && S.maxhp,
+    relics: S && S.relics.slice(), syn: S && S.syn, nudges: S && S.nudges, rig: S && S.rig,
+    combo: S && S.combo, paused: S && S.paused,
+    enemies: S && S.battle ? S.battle.enemies.map(e => ({ id: e.id, hp: Math.round(e.hp), alive: e.alive, phase: e.phase, x: e.x, y: e.y, plateY: e.plateY })) : null,
+    spin: S && S.battle ? S.battle.spin.active : null,
+    spinCount: S && S.battle ? S.battle.spinCount : 0,
+    preview: S ? S.preview.slice() : null,
+    grid: S ? S.reels.map(c => c.slice()) : null,
+    last: S && S.battle ? S.battle.last : null,
+    matchCells: S && S.battle ? S.battle.matchCells : null,
+    hand: S && S.battle && S.battle.hand ? S.battle.hand.id : null,
+    bossFx: S && S.battle ? S.battle.bossFx : null,
+    tscale: S ? +S.tscale.toFixed(3) : 1,
+    aim: S ? !!S.aiming : false,
+    aimT: S ? +S.aimT.toFixed(2) : 0,
+    codex: UI.codex,
+    floatN: S ? S.floats.length : 0,
+    fxN: S ? S.fx.length : 0
+  })
 };
 
 init().catch(e => {

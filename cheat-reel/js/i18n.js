@@ -852,6 +852,254 @@ const I18N = {
   }
 };
 
+/* ==================================================================
+   v2.0 additions — codex / hands / boss phases / haptics / mobile
+   ================================================================== */
+Object.assign(I18N.en, {
+  'brand.ver': 'v2.0 · PLAYABLE CORE',
+  'menu.codex': 'CODEX',
+  'hud.codex': 'CODEX',
+  'hud.aim': 'BULLET TIME',
+  'hud.critlabel': 'CRIT',
+  'hud.tapcol': 'TAP A REEL, THEN ▲▼',
+  'hud.sel': 'SELECTED',
+  'codex.title': 'CHEAT CODEX',
+  'codex.symbols': 'SYMBOLS · 8',
+  'codex.relics': 'RELICS',
+  'codex.hands': 'CHEAT HANDS',
+  'codex.hint': 'ESC OR ✕ TO CLOSE',
+  'codex.owned': 'OWNED',
+  'symrole.sword': 'Single heavy strike',
+  'symrole.shield': 'Heal the squad + sweep',
+  'symrole.star': 'Gold + all-lane beam',
+  'symrole.goblet': 'Biggest single hit',
+  'symrole.bolt': 'Chain lightning',
+  'symrole.dice': '4 random hits',
+  'symrole.chip': 'Spread chip damage',
+  'symrole.seven': 'Jackpot sweep + heal',
+  'sympow': 'POWER {n}',
+  'hand.bsl.name': 'BLADE · STORM · SIGIL',
+  'hand.bsl.fx': '×1.9 damage on every match',
+  'hand.agc.name': 'AEGIS · GRAIL · CHIP',
+  'hand.agc.fx': '×1.4 damage + heal 14',
+  'hand.ds.name': 'DICE · SEVEN',
+  'hand.ds.fx': 'Every hit strikes twice',
+  'battle.hand': 'CHEAT HAND · {name}',
+  'battle.chipfire': 'NO LINE · CHIP FIRE {n}',
+  'battle.nudgecolumn': 'NUDGE → REEL LINE',
+  'battle.tutorial': 'REEL 3 IS SET · PRESS ▲ TO RIG 777',
+  'battle.seized': 'GOLD SEIZED −{n}',
+  'boss.fx1': 'PREVIEW MASKED',
+  'boss.fx2': 'NUDGE REVERSED',
+  'boss.fx3': 'GOLD SEIZE · {sym}',
+  'shop.freereroll': 'FIRST REROLL FREE',
+  'options.haptic': 'HAPTIC VIBRATION',
+  'options.haptic.off': 'NOT SUPPORTED ON THIS DEVICE'
+});
+
+Object.assign(I18N.ko, {
+  'brand.ver': 'v2.0 · 플레이어블 코어',
+  'menu.hint': '클릭 또는 스페이스',
+  'menu.codex': '도감',
+  'hud.codex': '도감',
+  'hud.aim': '불릿타임',
+  'hud.critlabel': '치명타',
+  'hud.tapcol': '릴을 탭한 뒤 ▲▼',
+  'hud.sel': '선택',
+  'codex.title': '조작 도감',
+  'codex.symbols': '심볼 · 8',
+  'codex.relics': '유물',
+  'codex.hands': '교차 치트 핸드',
+  'codex.hint': 'ESC 또는 ✕ 로 닫기',
+  'codex.owned': '보유',
+  'symrole.sword': '단일 강타',
+  'symrole.shield': '회복 + 전체 타격',
+  'symrole.star': '골드 + 전체 빔',
+  'symrole.goblet': '최대 단일 피해',
+  'symrole.bolt': '연쇄 번개',
+  'symrole.dice': '무작위 4연타',
+  'symrole.chip': '광역 소량 타격',
+  'symrole.seven': '잭팟 전멸 + 회복',
+  'sympow': '위력 {n}',
+  'hand.bsl.name': '블레이드 · 스톰 · 시길',
+  'hand.bsl.fx': '모든 매치 피해 ×1.9',
+  'hand.agc.name': '에게스 · 그레일 · 칩',
+  'hand.agc.fx': '피해 ×1.4 + 생명력 14 회복',
+  'hand.ds.name': '다이스 · 세븐',
+  'hand.ds.fx': '모든 타격 2회 발동',
+  'battle.hand': '교차 핸드 · {name}',
+  'battle.chipfire': '무매치 · 기본 타격 {n}',
+  'battle.nudgecolumn': '넛지 → 릴 라인',
+  'battle.tutorial': '3번 릴 세팅 완료 · ▲ 넛지로 777 조작',
+  'battle.seized': '골드 압류 −{n}',
+  'boss.fx1': '예고 1칸 차폐',
+  'boss.fx2': '넛지 방향 반전',
+  'boss.fx3': '골드 압류 · {sym}',
+  'shop.freereroll': '첫 리롤 무료',
+  'options.haptic': '진동 피드백',
+  'options.haptic.off': '이 기기에서는 지원되지 않습니다',
+  'battle.triple': '3개 일치 · {sym}',
+  'battle.column': '릴 라인 · {sym}',
+  'battle.nudgetriple': '넛지 → 3개 일치',
+  'battle.cursed': '저주받은 칩 −{n} 생명력'
+});
+
+Object.assign(I18N.ja, {
+  'brand.ver': 'v2.0 · プレイアブルコア',
+  'menu.codex': '図鑑',
+  'hud.codex': '図鑑',
+  'hud.aim': 'バレットタイム',
+  'hud.critlabel': 'クリティカル',
+  'hud.tapcol': 'リールをタップして▲▼',
+  'hud.sel': '選択中',
+  'codex.title': 'チート図鑑',
+  'codex.symbols': 'シンボル · 8',
+  'codex.relics': 'レリック',
+  'codex.hands': 'クロスハンド',
+  'codex.hint': 'ESC または ✕ で閉じる',
+  'codex.owned': '所持',
+  'symrole.sword': '単体強打',
+  'symrole.shield': '回復＋全体攻撃',
+  'symrole.star': 'ゴールド＋全体ビーム',
+  'symrole.goblet': '最大単体ダメージ',
+  'symrole.bolt': '連鎖電撃',
+  'symrole.dice': 'ランダム4連打',
+  'symrole.chip': '全体小打撃',
+  'symrole.seven': 'ジャックポット全滅＋回復',
+  'sympow': '威力 {n}',
+  'hand.bsl.name': 'ブレード · ストーム · シジル',
+  'hand.bsl.fx': '全マッチのダメージ ×1.9',
+  'hand.agc.name': 'イージス · グレイル · チップ',
+  'hand.agc.fx': 'ダメージ ×1.4 ＋ 体力14回復',
+  'hand.ds.name': 'ダイス · セブン',
+  'hand.ds.fx': 'すべての攻撃が2回発動',
+  'battle.hand': 'クロスハンド · {name}',
+  'battle.chipfire': 'ラインなし · 基本打撃 {n}',
+  'battle.nudgecolumn': 'ナッジ → リールライン',
+  'battle.tutorial': '3列目を仕込み済み · ▲ナッジで777',
+  'battle.seized': 'ゴールド没収 −{n}',
+  'boss.fx1': '予告1マス遮蔽',
+  'boss.fx2': 'ナッジ方向反転',
+  'boss.fx3': 'ゴールド没収 · {sym}',
+  'shop.freereroll': '最初のリロール無料',
+  'options.haptic': '振動フィードバック',
+  'options.haptic.off': 'この端末では未対応です'
+});
+
+Object.assign(I18N.zh, {
+  'brand.ver': 'v2.0 · 可玩核心版',
+  'menu.codex': '图鉴',
+  'hud.codex': '图鉴',
+  'hud.aim': '子弹时间',
+  'hud.critlabel': '暴击',
+  'hud.tapcol': '点击转轮后按▲▼',
+  'hud.sel': '已选中',
+  'codex.title': '作弊图鉴',
+  'codex.symbols': '符号 · 8',
+  'codex.relics': '遗物',
+  'codex.hands': '交叉连招',
+  'codex.hint': 'ESC 或 ✕ 关闭',
+  'codex.owned': '已拥有',
+  'symrole.sword': '单体强击',
+  'symrole.shield': '治疗＋全体攻击',
+  'symrole.star': '金币＋全体光束',
+  'symrole.goblet': '最高单体伤害',
+  'symrole.bolt': '连锁闪电',
+  'symrole.dice': '随机4连击',
+  'symrole.chip': '全体小额伤害',
+  'symrole.seven': '头奖全灭＋治疗',
+  'sympow': '威力 {n}',
+  'hand.bsl.name': '利刃 · 风暴 · 印记',
+  'hand.bsl.fx': '所有连线伤害 ×1.9',
+  'hand.agc.name': '神盾 · 圣杯 · 筹码',
+  'hand.agc.fx': '伤害 ×1.4 ＋ 回复14生命',
+  'hand.ds.name': '骰子 · 七',
+  'hand.ds.fx': '所有攻击触发两次',
+  'battle.hand': '交叉连招 · {name}',
+  'battle.chipfire': '未连线 · 基础打击 {n}',
+  'battle.nudgecolumn': '微调 → 卷轴线',
+  'battle.tutorial': '第3列已布置 · 按▲微调777',
+  'battle.seized': '金币被没收 −{n}',
+  'boss.fx1': '预告遮蔽1格',
+  'boss.fx2': '微调方向反转',
+  'boss.fx3': '没收金币 · {sym}',
+  'shop.freereroll': '首次重掷免费',
+  'options.haptic': '触感振动',
+  'options.haptic.off': '此设备不支持'
+});
+
+Object.assign(I18N.en, {
+  'brand.genre': 'SLOT × AUTO-BATTLE × ROGUELITE',
+  'armory.squad': 'SQUAD',
+  'armory.honest': 'Sash colour and headgear are drawn on the hero and change the stats above.',
+  'codex.empty.hand': 'No cheat hand this spin — gather its symbols on the 3×3 to fire it.'
+});
+Object.assign(I18N.ko, {
+  'brand.genre': '슬롯 × 오토배틀 × 로그라이트',
+  'armory.squad': '스쿼드',
+  'armory.honest': '색 띠와 헤드기어는 전장 캐릭터에 직접 그려지고 위 수치에 반영됩니다.',
+  'codex.empty.hand': '이번 스핀엔 교차 핸드가 없습니다 — 3×3에 해당 심볼을 모으면 발동합니다.'
+});
+Object.assign(I18N.ja, {
+  'brand.genre': 'スロット × オートバトル × ローグライト',
+  'armory.squad': '部隊',
+  'armory.honest': 'サッシュ色とヘッドギアは戦場のキャラに描画され、上の数値に反映されます。',
+  'codex.empty.hand': 'このスピンにクロスハンドなし — 3×3にシンボルを揃えると発動します。'
+});
+Object.assign(I18N.zh, {
+  'brand.genre': '老虎机 × 自动战斗 × 肉鸽',
+  'armory.squad': '队伍',
+  'armory.honest': '饰带颜色与头饰会直接绘制在角色上，并反映在上方数值。',
+  'codex.empty.hand': '本次旋转无交叉连招 — 在3×3集齐符号即可触发。'
+});
+
+Object.assign(I18N.en, { 'battle.nudgepair': 'NUDGE → PAIR' });
+Object.assign(I18N.ko, { 'battle.nudgepair': '넛지 → 페어' });
+Object.assign(I18N.ja, { 'battle.nudgepair': 'ナッジ → ペア' });
+Object.assign(I18N.zh, { 'battle.nudgepair': '微调 → 对子' });
+
+/* v2.0 — localised relic + symbol names */
+Object.assign(I18N.en, {
+  'symname.sword': 'BLADE', 'symname.shield': 'AEGIS', 'symname.star': 'SIGIL', 'symname.goblet': 'GRAIL',
+  'symname.bolt': 'STORM', 'symname.dice': 'DICE', 'symname.chip': 'CHIP', 'symname.seven': 'SEVEN',
+  'item.golden_dice.name': 'GOLDEN DICE', 'item.rigged_coin.name': 'RIGGED COIN', 'item.crown777.name': '777 CROWN',
+  'item.hourglass.name': 'BROKEN HOURGLASS', 'item.cursed_chip.name': 'CURSED CHIP', 'item.neon_magnet.name': 'NEON MAGNET',
+  'item.lucky_clover.name': 'LUCKY CLOVER', 'item.thunder_battery.name': 'THUNDER CELL'
+});
+Object.assign(I18N.ko, {
+  'symname.sword': '블레이드', 'symname.shield': '에게스', 'symname.star': '시길', 'symname.goblet': '그레일',
+  'symname.bolt': '스톰', 'symname.dice': '다이스', 'symname.chip': '칩', 'symname.seven': '세븐',
+  'item.golden_dice.name': '황금 주사위', 'item.rigged_coin.name': '조작된 코인', 'item.crown777.name': '777 크라운',
+  'item.hourglass.name': '깨진 모래시계', 'item.cursed_chip.name': '저주받은 칩', 'item.neon_magnet.name': '네온 자석',
+  'item.lucky_clover.name': '행운의 클로버', 'item.thunder_battery.name': '벼락 전지'
+});
+Object.assign(I18N.ja, {
+  'symname.sword': 'ブレード', 'symname.shield': 'イージス', 'symname.star': 'シジル', 'symname.goblet': 'グレイル',
+  'symname.bolt': 'ストーム', 'symname.dice': 'ダイス', 'symname.chip': 'チップ', 'symname.seven': 'セブン',
+  'item.golden_dice.name': '黄金のダイス', 'item.rigged_coin.name': '仕込まれたコイン', 'item.crown777.name': '777クラウン',
+  'item.hourglass.name': '壊れた砂時計', 'item.cursed_chip.name': '呪いのチップ', 'item.neon_magnet.name': 'ネオン磁石',
+  'item.lucky_clover.name': '幸運のクローバー', 'item.thunder_battery.name': '雷電池'
+});
+Object.assign(I18N.zh, {
+  'symname.sword': '利刃', 'symname.shield': '神盾', 'symname.star': '印记', 'symname.goblet': '圣杯',
+  'symname.bolt': '风暴', 'symname.dice': '骰子', 'symname.chip': '筹码', 'symname.seven': '七',
+  'item.golden_dice.name': '黄金骰子', 'item.rigged_coin.name': '被动硬币', 'item.crown777.name': '777王冠',
+  'item.hourglass.name': '破碎沙漏', 'item.cursed_chip.name': '诅咒筹码', 'item.neon_magnet.name': '霓虹磁铁',
+  'item.lucky_clover.name': '幸运草', 'item.thunder_battery.name': '雷电电池'
+});
+function symLabel(k) { return t('symname.' + k); }
+function itemName(it) { return t('item.' + String(it.id).replace(/^item_/, '') + '.name'); }
+
+Object.assign(I18N.en, { 'hud.speed.fast': 'SPEED ×1.4', 'tag.knight': 'SHIELD OF THE HOUSE', 'tag.jester': 'CROSSBOW OF CHANCE', 'tag.oracle': 'SIGNAL FROM THE REELS', 'tag.velvet': 'THE HOUSE ALWAYS COLLECTS' });
+Object.assign(I18N.ko, { 'hud.speed.fast': '속도 ×1.4', 'tag.knight': '가문의 방패', 'tag.jester': '확률의 석궁', 'tag.oracle': '릴의 신호', 'tag.velvet': '하우스는 언제나 가져간다' });
+Object.assign(I18N.ja, { 'hud.speed.fast': '速度 ×1.4', 'tag.knight': '家門の盾', 'tag.jester': '確率の弩', 'tag.oracle': 'リールの信号', 'tag.velvet': 'ハウスは必ず取り立てる' });
+Object.assign(I18N.zh, { 'hud.speed.fast': '速度 ×1.4', 'tag.knight': '家族之盾', 'tag.jester': '概率之弩', 'tag.oracle': '转轮信号', 'tag.velvet': '庄家总会收走一切' });
+
+Object.assign(I18N.en, { 'menu.hint.tap': 'TAP TO START · SWIPE-FREE' });
+Object.assign(I18N.ko, { 'menu.hint.tap': '탭하여 시작 · 릴을 탭해 선택' });
+Object.assign(I18N.ja, { 'menu.hint.tap': 'タップして開始 · リールをタップで選択' });
+Object.assign(I18N.zh, { 'menu.hint.tap': '点按开始 · 点击转轮选择' });
+
 const LANGS = ['en', 'ko', 'ja', 'zh'];
 const LANG_LABEL = { en: 'English', ko: '한국어', ja: '日本語', zh: '简体中文' };
 let LANG = 'en';

@@ -1,7 +1,7 @@
 /* NUDGE · v3 · neon CRT commercial screenshot kit
    base canvas 1280x720, rendered at 2x (2560x1440) */
 
-const W = 1280, H = 720;
+let W = 1280, H = 720;
 let UIFONT = 'Rajdhani, sans-serif';
 
 const PAL = {
@@ -14,7 +14,9 @@ const PAL = {
   ink: '#04060d', ink2: '#070b16',
   steel: '#8fa8c4', steelDim: '#3b4f66',
   cream: '#f4ead5', wine: '#c22545', wineHi: '#ff8095',
-  bone: '#efe3c8'
+  bone: '#efe3c8',
+  orange: '#ff9e2c', lime: '#c6ff4d', platinum: '#f6f0ff',
+  slate: '#22304a', ink3: '#0b1220'
 };
 
 const TAU = Math.PI * 2;
@@ -23,6 +25,8 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const h1 = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const h2 = (a, b) => h1(a * 57.31 + b * 11.71);
 const easeOut = t => 1 - Math.pow(1 - t, 3);
+const easeOutQuint = t => 1 - Math.pow(1 - t, 5);
+const easeOutBack = t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
 const easeInOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
 /* ------------------------------------------------------------------ canvas */
@@ -125,12 +129,20 @@ function prepSprite(img) {
   const id = x.getImageData(0, 0, w, h);
   const { c: mc, x: mx } = makeCanvas(w, h, 1);
   const out = mx.createImageData(w, h);
+  // neon line-art is painted on black, so a luminance mask recovers the glyph
+  const { c: lc, x: lx } = makeCanvas(w, h, 1);
+  const lut = lx.createImageData(w, h);
   for (let i = 0; i < id.data.length; i += 4) {
+    const a = id.data[i + 3];
     out.data[i] = out.data[i + 1] = out.data[i + 2] = 255;
-    out.data[i + 3] = id.data[i + 3];
+    out.data[i + 3] = a;
+    const L = Math.max(id.data[i], id.data[i + 1], id.data[i + 2]) / 255;
+    lut.data[i] = lut.data[i + 1] = lut.data[i + 2] = 255;
+    lut.data[i + 3] = Math.round(a * L);
   }
   mx.putImageData(out, 0, 0);
-  return { img: c, w, h, aspect: w / h, mask: mc };
+  lx.putImageData(lut, 0, 0);
+  return { img: c, w, h, aspect: w / h, mask: mc, lum: lc };
 }
 function tintSprite(spr, color) {
   const { c, x } = makeCanvas(spr.w, spr.h, 1);
@@ -138,6 +150,36 @@ function tintSprite(spr, color) {
   x.globalCompositeOperation = 'source-in';
   x.fillStyle = color; x.fillRect(0, 0, spr.w, spr.h);
   return c;
+}
+/* metal / enamel finish: mask filled with a top-lit gradient */
+function metalSprite(spr, hi, lo, mid) {
+  const { c, x } = makeCanvas(spr.w, spr.h, 1);
+  x.drawImage(spr.lum || spr.mask, 0, 0);
+  x.globalCompositeOperation = 'source-in';
+  const g = x.createLinearGradient(0, 0, 0, spr.h);
+  g.addColorStop(0, hi); g.addColorStop(mid === undefined ? 0.42 : mid, lo);
+  g.addColorStop(1, hi);
+  x.fillStyle = g; x.fillRect(0, 0, spr.w, spr.h);
+  return c;
+}
+function tintLum(spr, color) {
+  const { c, x } = makeCanvas(spr.w, spr.h, 1);
+  x.drawImage(spr.lum || spr.mask, 0, 0);
+  x.globalCompositeOperation = 'source-in';
+  x.fillStyle = color; x.fillRect(0, 0, spr.w, spr.h);
+  return c;
+}
+function spriteTint(key, color, useLum) {
+  const s = SPR[key]; if (!s) return null;
+  const ck = (useLum ? 'L|' : 'T|') + key + '|' + color;
+  if (!TINT_CACHE[ck]) TINT_CACHE[ck] = useLum ? tintLum(s, color) : tintSprite(s, color);
+  return TINT_CACHE[ck];
+}
+function spriteMetal(key, hi, lo) {
+  const s = SPR[key]; if (!s) return null;
+  const ck = 'M|' + key + '|' + hi + '|' + lo;
+  if (!TINT_CACHE[ck]) TINT_CACHE[ck] = metalSprite(s, hi, lo);
+  return TINT_CACHE[ck];
 }
 async function loadSprites(list) {
   await Promise.all(list.map(([key, path]) => new Promise((res, rej) => {
@@ -403,15 +445,16 @@ function coinFace(ctx, x, y, r, alpha = 1) {
   ctx.restore();
 }
 /* ------------------------------------------------------------------ symbols */
+/* v2.0 — 8 symbols, 8 distinct signal colours (1:1, no duplicates) */
 const SYM = {
-  sword: { key: 'sym_sword', color: PAL.cyan, label: 'BLADE' },
-  shield: { key: 'sym_shield', color: PAL.mag, label: 'AEGIS' },
-  star: { key: 'sym_star', color: PAL.gold, label: 'SIGIL' },
-  goblet: { key: 'sym_goblet', color: PAL.crim, label: 'GRAIL' },
-  bolt: { key: 'sym_bolt', color: PAL.violet, label: 'STORM' },
-  dice: { key: 'sym_dice', color: PAL.gold, label: 'DICE' },
-  chip: { key: 'sym_chip', color: PAL.cyan, label: 'CHIP' },
-  seven: { key: null, color: PAL.mag, label: 'SEVEN' }
+  sword: { key: 'sym_sword', color: '#29e7ff', label: 'BLADE', role: 'symrole.sword', power: 1.25 },
+  shield: { key: 'sym_shield', color: '#b07cff', label: 'AEGIS', role: 'symrole.shield', power: 0.80 },
+  star: { key: 'sym_star', color: '#ffd25a', label: 'SIGIL', role: 'symrole.star', power: 0.95 },
+  goblet: { key: 'sym_goblet', color: '#ff3d5e', label: 'GRAIL', role: 'symrole.goblet', power: 1.15 },
+  bolt: { key: 'sym_bolt', color: '#ff9e2c', label: 'STORM', role: 'symrole.bolt', power: 1.10 },
+  dice: { key: 'sym_dice', color: '#ff2ea6', label: 'DICE', role: 'symrole.dice', power: 1.00 },
+  chip: { key: 'sym_chip', color: '#c6ff4d', label: 'CHIP', role: 'symrole.chip', power: 0.85 },
+  seven: { key: null, color: '#f6f0ff', label: 'SEVEN', role: 'symrole.seven', power: 1.90 }
 };
 function drawSymbol(ctx, name, cx, cy, size, o = {}) {
   const d = SYM[name]; if (!d) return;
@@ -419,33 +462,111 @@ function drawSymbol(ctx, name, cx, cy, size, o = {}) {
   if (alpha <= 0) return;
   ctx.save();
   ctx.globalAlpha *= alpha;
-  ctx.globalCompositeOperation = 'lighter';
-  if (o.halo !== false) glowDisc(ctx, cx, cy, size * .82, d.color, .30);
+  if (o.halo !== false) glowDisc(ctx, cx, cy, size * .80, d.color, .26);
   if (d.key) {
     const s = SPR[d.key];
     if (s) {
       const hh = size, ww = hh * s.aspect;
-      ctx.filter = `blur(${o.glowBlur || 7}px)`;
-      ctx.globalAlpha *= .55;
-      ctx.drawImage(s.img, cx - ww * .52, cy - hh * .52, ww * 1.04, hh * 1.04);
-      ctx.filter = 'none';
-      ctx.globalAlpha = alpha;
-      ctx.drawImage(s.img, cx - ww / 2, cy - hh / 2, ww, hh);
+      const tint = spriteTint(d.key, d.color, true);
+      if (tint) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha *= .55;
+        ctx.filter = `blur(${o.glowBlur || 8}px)`;
+        ctx.drawImage(tint, cx - ww * .52, cy - hh * .52, ww * 1.04, hh * 1.04);
+        ctx.restore();
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(tint, cx - ww / 2, cy - hh / 2, ww, hh);
+        ctx.restore();
+      } else {
+        ctx.drawImage(s.img, cx - ww / 2, cy - hh / 2, ww, hh);
+      }
     }
   } else if (name === 'seven') {
     const f = size * .46;
     ctx.font = `900 ${f}px Cinzel`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.letterSpacing = (-f * .06) + 'px';
-    ctx.shadowColor = PAL.mag; ctx.shadowBlur = size * .5;
-    ctx.fillStyle = '#ffd6ef';
+    ctx.shadowColor = d.color; ctx.shadowBlur = size * .38;
+    ctx.fillStyle = d.color;
     ctx.fillText('777', cx, cy + f * .02);
-    ctx.shadowBlur = size * .16;
-    ctx.fillStyle = '#fff2fa';
+    ctx.shadowBlur = size * .12;
+    ctx.fillStyle = '#ffffff';
     ctx.fillText('777', cx, cy + f * .02);
     ctx.shadowBlur = 0;
   }
   ctx.restore();
+}
+
+/* v2.0 — enamel + metal symbol tile (reels, preview, codex) */
+function drawSymbolTile(ctx, name, x, y, w, h, o = {}) {
+  const d = SYM[name]; if (!d) return;
+  const alpha = o.alpha === undefined ? 1 : o.alpha;
+  if (alpha <= 0) return;
+  const hot = o.hot || 0;
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  rrPath(ctx, x, y, w, h, Math.min(10, h * .1));
+  const g = ctx.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, hot ? 'rgba(58,44,22,0.98)' : o.pay ? 'rgba(28,38,52,0.98)' : 'rgba(22,33,52,0.98)');
+  g.addColorStop(.55, hot ? 'rgba(34,24,12,0.99)' : o.pay ? 'rgba(14,21,34,0.99)' : 'rgba(11,18,31,0.99)');
+  g.addColorStop(1, 'rgba(4,8,15,1)');
+  ctx.fillStyle = g; ctx.fill();
+  // enamel rim in the symbol's own colour
+  ctx.strokeStyle = hot ? 'rgba(255,226,160,0.95)' : rgba(d.color, .55);
+  ctx.lineWidth = hot ? 2.2 : 1.5;
+  ctx.stroke();
+  // top bevel light
+  rrPath(ctx, x + 2, y + 2, w - 4, h - 4, Math.min(8, h * .08));
+  ctx.strokeStyle = 'rgba(255,255,255,0.10)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  glowDisc(ctx, x + w / 2, y + h * .52, Math.min(w, h) * .58, d.color, hot ? .22 : .12);
+  ctx.restore();
+  ctx.restore();
+
+  const size = Math.min(w, h) * (o.symScale || .62);
+  const cx = x + w / 2, cy = y + h * .52;
+  if (d.key) {
+    const s = SPR[d.key];
+    const metal = s ? spriteMetal(d.key, '#ffffff', d.color) : null;
+    if (metal) {
+      const hh = size, ww = hh * s.aspect;
+      ctx.save();
+      ctx.globalAlpha *= alpha;
+      ctx.shadowColor = d.color; ctx.shadowBlur = o.blur === undefined ? 14 : o.blur;
+      ctx.drawImage(metal, cx - ww / 2, cy - hh / 2, ww, hh);
+      ctx.shadowBlur = 0;
+      // emboss: ring of offset copies thickens the thin neon line art into cast metal
+      ctx.globalAlpha *= .4;
+      const dd = Math.max(1, size * 0.022);
+      for (let a = 0; a < 8; a++) {
+        const ang = a / 8 * Math.PI * 2;
+        ctx.drawImage(metal, cx - ww / 2 + Math.cos(ang) * dd, cy - hh / 2 + Math.sin(ang) * dd, ww, hh);
+      }
+      ctx.restore();
+    }
+  } else {
+    const f = size * .62;
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+    ctx.font = `900 ${f}px Cinzel`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.letterSpacing = (-f * .05) + 'px';
+    const tg = ctx.createLinearGradient(0, cy - f * .5, 0, cy + f * .5);
+    tg.addColorStop(0, '#ffffff'); tg.addColorStop(.45, d.color); tg.addColorStop(1, '#b9afc9');
+    ctx.shadowColor = d.color; ctx.shadowBlur = 16;
+    ctx.fillStyle = tg;
+    ctx.fillText('777', cx, cy);
+    ctx.restore();
+  }
+  if (o.mark) {
+    ctx.save(); ctx.globalAlpha *= alpha;
+    ctx.strokeStyle = PAL.goldHi; ctx.lineWidth = 3;
+    ctx.shadowColor = PAL.gold; ctx.shadowBlur = 16;
+    rrPath(ctx, x + 1.5, y + 1.5, w - 3, h - 3, Math.min(9, h * .09)); ctx.stroke();
+    ctx.restore();
+  }
 }
 
 /* ------------------------------------------------------------------ product data */
@@ -517,7 +638,9 @@ function dust(ctx, t, n = 40, alpha = 1) {
 function drawBackground(ctx, key, t, o = {}) {
   const s = SPR[key]; if (!s) return;
   const zoom = o.zoom || 1.04;
-  const w = W * zoom, h = H * zoom;
+  // cover-fit: keep the art's aspect, fill the whole logical canvas
+  const k = Math.max(W / s.w, H / s.h) * zoom;
+  const w = s.w * k, h = s.h * k;
   ctx.drawImage(s.img, (W - w) / 2 + (o.px || 0), (H - h) / 2 + (o.py || 0), w, h);
   ctx.save();
   ctx.fillStyle = `rgba(3,5,12,${o.dim === undefined ? .42 : o.dim})`; ctx.fillRect(0, 0, W, H);
