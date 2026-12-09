@@ -1031,25 +1031,25 @@ Object.assign(I18N.zh, {
 Object.assign(I18N.en, {
   'brand.genre': 'SLOT × AUTO-BATTLE × ROGUELITE',
   'armory.squad': 'SQUAD',
-  'armory.honest': 'Sash colour and headgear are drawn on the hero and change the stats above.',
+  'armory.honest': 'Badge colour and headgear are painted on the hero and change the stats above.',
   'codex.empty.hand': 'No cheat hand this spin — gather its symbols on the 3×3 to fire it.'
 });
 Object.assign(I18N.ko, {
   'brand.genre': '슬롯 × 오토배틀 × 로그라이트',
   'armory.squad': '스쿼드',
-  'armory.honest': '색 띠와 헤드기어는 전장 캐릭터에 직접 그려지고 위 수치에 반영됩니다.',
+  'armory.honest': '색 뱃지와 헤드기어는 전장 캐릭터에 직접 그려지고 위 수치에 반영됩니다.',
   'codex.empty.hand': '이번 스핀엔 교차 핸드가 없습니다 — 3×3에 해당 심볼을 모으면 발동합니다.'
 });
 Object.assign(I18N.ja, {
   'brand.genre': 'スロット × オートバトル × ローグライト',
   'armory.squad': '部隊',
-  'armory.honest': 'サッシュ色とヘッドギアは戦場のキャラに描画され、上の数値に反映されます。',
+  'armory.honest': 'バッジ色とヘッドギアは戦場のキャラに描画され、上の数値に反映されます。',
   'codex.empty.hand': 'このスピンにクロスハンドなし — 3×3にシンボルを揃えると発動します。'
 });
 Object.assign(I18N.zh, {
   'brand.genre': '老虎机 × 自动战斗 × 肉鸽',
   'armory.squad': '队伍',
-  'armory.honest': '饰带颜色与头饰会直接绘制在角色上，并反映在上方数值。',
+  'armory.honest': '徽章颜色与头饰会直接绘制在角色上，并反映在上方数值。',
   'codex.empty.hand': '本次旋转无交叉连招 — 在3×3集齐符号即可触发。'
 });
 

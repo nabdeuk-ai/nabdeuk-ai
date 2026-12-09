@@ -345,10 +345,10 @@ function drawDeskBattle() {
   dust(ctx, T, 30, .6);
   uHeader('WAVE ' + S.node + ' · ' + (b.kind === 'boss' ? t('enemy.warden') : b.kind === 'elite' ? t('role.elite') : t('map.node.battle')));
 
-  uLabel(t('common.squad'), DL.left, 74, { size: 11 });
+  uLabel(t('common.squad'), DL.left, 74, { size: 12 });
   const act = S.crew.filter(c => !DEF[c.id].house);
   act.forEach((c, i) => uHeroCard(DL.left, 82 + i * 100, DL.leftW, 92, c, i));
-  uLabel(t('common.relics') + '  ' + S.relics.length + '/8', DL.left, 396, { size: 11 });
+  uLabel(t('common.relics') + '  ' + S.relics.length + '/8', DL.left, 396, { size: 12 });
   ITEMS.forEach((it, i) => {
     if (S.relics.indexOf(it.id) < 0) return;
     const bx = DL.left + (i % 4) * 44, by = 404 + ((i / 4) | 0) * 42;
@@ -357,9 +357,9 @@ function drawDeskBattle() {
     iconIn(ctx, it.id, bx + 19, by + 19, 30);
     hot('relic' + i, bx, by, 38, 38, () => { UI.tip = { relic: it.id, x: bx + 40, y: by }; UI.tipT = 2.6; });
   });
-  uLabel(t('hud.synergy'), DL.left, 486, { size: 11 });
+  uLabel(t('hud.synergy'), DL.left, 486, { size: 12 });
   [['crimson', PAL.crim], ['storm', PAL.orange], ['gilded', PAL.gold]].forEach(([k, col], i) => {
-    pill(ctx, DL.left + i * 58, 492, 54, 20, t('hud.syn.' + k) + ' ' + S.syn[k], col, { size: 11, letter: ls(.2) });
+    pill(ctx, DL.left + i * 60, 492, 56, 20, t('hud.syn.' + k) + ' ' + S.syn[k], col, { size: 12, letter: 0 });
   });
   txt(ctx, t('hud.combo', { n: S.combo }), DL.left, 536, { size: 20, color: S.combo > 0 ? PAL.goldHi : 'rgba(140,180,215,0.55)', align: 'left', letter: 2 });
   if (S.relics.indexOf('item_rigged_coin') >= 0) {
@@ -374,7 +374,7 @@ function drawDeskBattle() {
 
   const rigv = clamp(S.rig / 100, 0, 1);
   const ready = S.nudges > 0;
-  uLabel(t('hud.rig'), DL.cabX, 392, { size: 11, color: ready ? PAL.goldHi : C_LABEL });
+  uLabel(t('hud.rig'), DL.cabX, 392, { size: 12, color: ready ? PAL.goldHi : C_LABEL });
   txt(ctx, ready ? t('hud.rig.ready') + '  ×' + S.nudges : Math.round(S.rig) + '%', DL.cabX + DL.cabW, 392, { size: TY.small, color: ready ? PAL.goldHi : C_LABEL, align: 'right', letter: 1 });
   bar(ctx, DL.cabX, 402, DL.cabW, 12, rigv, ready ? PAL.gold : PAL.cyan, { r: 4 });
   if (S.aiming && S.nudges > 0) {
@@ -387,7 +387,7 @@ function drawDeskBattle() {
   });
   btn('reroll', DL.cabX + 240, spinY, 132, spinH, t('hud.reroll') + ' ' + S.rerolls, { size: TY.small, letter: ls(.6), onClick: rerollPreview });
   const npx = DL.cabX + 380, npw = DL.cabW - 380;
-  uLabel(t('hud.nudge') + '  ×' + S.nudges, npx, spinY + 14, { size: 11, color: ready ? PAL.goldHi : C_DIM });
+  uLabel(t('hud.nudge') + '  ×' + S.nudges, npx, spinY + 14, { size: 12, color: ready ? PAL.goldHi : C_DIM });
   txt(ctx, t('hud.sel') + ' ' + (NUDGESEL + 1), npx + npw, spinY + 14, { size: TY.micro, color: C_DIM, align: 'right' });
   [0, 1, 2].forEach(c => {
     const sel = NUDGESEL === c;
@@ -439,8 +439,8 @@ function uHeroCard(x, y, w, h, c, i) {
   ctx.restore();
   const tx = x + pw + 12;
   fitText(ctx, d.name, tx, y + 17, w - pw - 18, { size: 13, color: '#eaf5ff', glow: col, blur: 6, align: 'left', letter: .4 });
-  txt(ctx, t(d.role), tx, y + 33, { size: 11, color: col, align: 'left', letter: ls(1.2) });
-  txt(ctx, uStatLine(d), tx, y + 48, { size: 11, color: 'rgba(175,212,242,0.75)', align: 'left', letter: 0 });
+  txt(ctx, t(d.role), tx, y + 33, { size: 12, color: col, align: 'left', letter: ls(1.2) });
+  txt(ctx, uStatLine(d), tx, y + 48, { size: 12, color: 'rgba(175,212,242,0.75)', align: 'left', letter: 0 });
   bar(ctx, tx, y + h - 22, w - pw - 16, 7, hpv, hpv < .3 ? PAL.crim : PAL.em, { r: 3 });
   hot('hero' + i, x, y, w, h, () => { UI.tip = { hero: c.id, x: x + w + 8, y: y }; UI.tipT = 2.6; });
 }
@@ -448,7 +448,7 @@ function uHeroCard(x, y, w, h, c, i) {
 function uPreviewPanel(x, y, w, h) {
   panel(ctx, x, y, w, h, { r: 8, stroke: 'rgba(255,205,120,0.34)' });
   uLabel(t('hud.next'), x + 12, y + 22, { size: 12, color: 'rgba(255,225,170,0.95)' });
-  txt(ctx, t('hud.next.sub'), x + 12, y + 40, { size: 11, color: 'rgba(255,225,170,0.55)', align: 'left', letter: ls(.8) });
+  txt(ctx, t('hud.next.sub'), x + 12, y + 40, { size: 12, color: 'rgba(255,225,170,0.55)', align: 'left', letter: ls(.8) });
   const bf = S.battle.bossFx;
   const mask = bf && bf.mask ? (bf.maskCell === undefined ? (bf.maskCell = (Math.random() * 3) | 0) : bf.maskCell) : -1;
   for (let c = 0; c < 3; c++) {
@@ -466,7 +466,7 @@ function uPreviewPanel(x, y, w, h) {
 
 function uMatchPanel(x, y, w, h) {
   panel(ctx, x, y, w, h, { r: 8 });
-  uLabel(t('hud.callout'), x + 12, y + 20, { size: 11 });
+  uLabel(t('hud.callout'), x + 12, y + 20, { size: 12 });
   const last = S.battle.last;
   if (last) {
     const label = last.tier === 'triple'
@@ -481,7 +481,7 @@ function uMatchPanel(x, y, w, h) {
 
 function uLogPanel(x, y, w, h) {
   panel(ctx, x, y, w, h, { r: 8 });
-  uLabel(t('hud.log'), x + 12, y + 17, { size: 11 });
+  uLabel(t('hud.log'), x + 12, y + 17, { size: 12 });
   (S.log || []).slice(0, 3).forEach((l, i) => {
     txt(ctx, '› ' + l.text, x + 12, y + 35 + i * 15, { size: TY.micro, color: l.col, align: 'left', letter: ls(.3) });
   });
@@ -489,11 +489,11 @@ function uLogPanel(x, y, w, h) {
 
 function uHandPanel(x, y, w, h) {
   panel(ctx, x, y, w, h, { r: 8, stroke: 'rgba(255,205,120,0.28)' });
-  uLabel(t('codex.hands'), x + 12, y + 18, { size: 11, color: 'rgba(255,225,170,0.9)' });
+  uLabel(t('codex.hands'), x + 12, y + 18, { size: 12, color: 'rgba(255,225,170,0.9)' });
   const hand = S.battle.hand;
   if (hand) {
     txt(ctx, t(hand.key + '.name'), x + 12, y + 42, { size: TY.body, color: PAL.goldHi, align: 'left', letter: ls(.4) });
-    txt(ctx, t(hand.key + '.fx'), x + 12, y + 60, { size: 11, color: 'rgba(255,230,190,0.8)', align: 'left', letter: .2 });
+    txt(ctx, t(hand.key + '.fx'), x + 12, y + 60, { size: 12, color: 'rgba(255,230,190,0.8)', align: 'left', letter: .2 });
   } else {
     wrapText(t('codex.empty.hand'), x + 12, y + 42, w - 24, 15, 11.5, { color: 'rgba(160,200,235,0.6)', maxLines: 2, align: 'left' });
   }
@@ -578,9 +578,9 @@ function drawCodex() {
     ctx.save(); ctx.globalAlpha = owned ? 1 : .55;
     panel(ctx, bx, by, 132, 74, { r: 8, stroke: rgba(RAR_COL[it.rar], owned ? .8 : .3) });
     iconIn(ctx, it.id, bx + 26, by + 30, 40);
-    txt(ctx, itemName(it), bx + 48, by + 24, { size: 11.5, color: '#eaf5ff', align: 'left', letter: 0 });
-    txt(ctx, t('rar.' + it.rar.toLowerCase()), bx + 48, by + 42, { size: 11, color: RAR_COL[it.rar], align: 'left', letter: .4 });
-    txt(ctx, owned ? t('codex.owned') : fmt(it.price) + 'g', bx + 48, by + 60, { size: 11, color: owned ? PAL.em : PAL.goldHi, align: 'left', letter: .4 });
+    txt(ctx, itemName(it), bx + 48, by + 24, { size: 12, color: '#eaf5ff', align: 'left', letter: 0 });
+    txt(ctx, t('rar.' + it.rar.toLowerCase()), bx + 48, by + 42, { size: 12, color: RAR_COL[it.rar], align: 'left', letter: .4 });
+    txt(ctx, owned ? t('codex.owned') : fmt(it.price) + 'g', bx + 48, by + 60, { size: 12, color: owned ? PAL.em : PAL.goldHi, align: 'left', letter: .4 });
     ctx.restore();
   });
   ctx.restore();
@@ -674,8 +674,8 @@ function drawDeskArmory() {
     ctx.restore();
     fitText(ctx, d.name, 108, y + 24, 156, { size: 15, color: '#eaf5ff', glow: heroColor(c), blur: 8, align: 'left', letter: .4 });
     txt(ctx, t(d.role), 108, y + 42, { size: TY.micro, color: heroColor(c), align: 'left', letter: ls(1) });
-    txt(ctx, uStatLine(d), 108, y + 62, { size: 11, color: 'rgba(180,215,245,0.8)', align: 'left', letter: 0 });
-    txt(ctx, i === 3 ? t('armory.house') : t('armory.active'), 108, y + 80, { size: 11, color: 'rgba(160,200,235,0.6)', align: 'left', letter: .8 });
+    txt(ctx, uStatLine(d), 108, y + 62, { size: 12, color: 'rgba(180,215,245,0.8)', align: 'left', letter: 0 });
+    txt(ctx, i === 3 ? t('armory.house') : t('armory.active'), 108, y + 80, { size: 12, color: 'rgba(160,200,235,0.6)', align: 'left', letter: .8 });
     hot('crew' + i, 24, y, 250, 92, () => { ARMORY.sel = i; sfx('click', .5); });
   });
 
@@ -706,7 +706,7 @@ function drawDeskArmory() {
     ctx.strokeStyle = sel ? '#fff3d4' : 'rgba(120,170,210,0.35)'; ctx.lineWidth = sel ? 2 : 1;
     if (sel) { ctx.shadowColor = p.col; ctx.shadowBlur = 14; }
     ctx.stroke(); ctx.restore();
-    txt(ctx, p.name, bx + 36, by + 50, { size: 11, color: sel ? p.col : 'rgba(170,205,235,0.6)', align: 'center', letter: .4 });
+    txt(ctx, p.name, bx + 36, by + 50, { size: 12, color: sel ? p.col : 'rgba(170,205,235,0.6)', align: 'center', letter: .4 });
     hot('pal' + i, bx, by, 72, 40, () => { c.palette = i; saveCrew(); sfx('click', .55); });
   });
 
@@ -718,7 +718,7 @@ function drawDeskArmory() {
     ctx.strokeStyle = sel ? a.col : 'rgba(90,150,200,0.25)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; glowDisc(ctx, px + 34, y + 15, 14, a.col, .85); ctx.restore();
     txt(ctx, t(a.key), px + 50, y + 14, { size: 12, color: '#e6f2ff', align: 'left', letter: .4 });
-    txt(ctx, t(a.fx), px + 190, y + 14, { size: 11, color: 'rgba(160,205,235,0.8)', align: 'left', letter: 0 });
+    txt(ctx, t(a.fx), px + 190, y + 14, { size: 12, color: 'rgba(160,205,235,0.8)', align: 'left', letter: 0 });
     if (sel) txt(ctx, '◆', px + pw - 34, y + 15, { size: 12, color: a.col, align: 'center' });
     hot('aura' + i, px + 18, y, pw - 36, 30, () => { c.aura = i; saveCrew(); sfx('click', .55); });
   });
@@ -732,7 +732,7 @@ function drawDeskArmory() {
     ctx.fillStyle = sel ? 'rgba(37,232,255,0.16)' : 'rgba(10,20,34,0.75)'; ctx.fill();
     ctx.strokeStyle = sel ? PAL.cyan : 'rgba(90,150,200,0.25)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
     txt(ctx, t(s.key), bx + 12, by + 13, { size: 12, color: '#e6f2ff', align: 'left', letter: .2 });
-    txt(ctx, t(s.fx), bx + 130, by + 13, { size: 11, color: 'rgba(160,205,235,0.8)', align: 'left', letter: 0 });
+    txt(ctx, t(s.fx), bx + 130, by + 13, { size: 12, color: 'rgba(160,205,235,0.8)', align: 'left', letter: 0 });
     hot('skin' + i, bx, by, 250, 30, () => { c.skin = i; saveCrew(); sfx('click', .55); });
   });
 
@@ -749,10 +749,10 @@ function drawDeskArmory() {
   ];
   srow.forEach((r, i) => {
     const bx = px + 18 + (i % 3) * 176, by = 446 + ((i / 3) | 0) * 30;
-    txt(ctx, r[0], bx, by, { size: 11, color: 'rgba(160,205,235,0.8)', align: 'left', letter: .8 });
+    txt(ctx, r[0], bx, by, { size: 12, color: 'rgba(160,205,235,0.8)', align: 'left', letter: .8 });
     txt(ctx, r[1], bx + 78, by, { size: 15, color: '#eaf6ff', align: 'left', letter: .2 });
   });
-  txt(ctx, t('armory.honest'), px + 18, 504, { size: 11, color: 'rgba(150,190,225,0.7)', align: 'left', letter: .2 });
+  txt(ctx, t('armory.honest'), px + 18, 504, { size: 12, color: 'rgba(150,190,225,0.7)', align: 'left', letter: .2 });
 
   if (ARMORY.mode === 'run') {
     btn('deploy', px + 18, 534, 250, 50, t('armory.deploy'), { primary: true, size: 16, letter: ls(3.4), onClick: beginFromArmory });
@@ -798,24 +798,22 @@ function drawHeadgear(c, x, floor, h, d) {
   ctx.restore();
 }
 function drawSash(c, x, floor, h) {
+  /* house badge — the palette choice is painted on the hero itself */
   const col = heroColor(c);
-  const y = floor - h * 0.46;
+  const y = floor - h * 0.60;
+  const r = h * 0.042;
   ctx.save();
   ctx.translate(x, y);
-  ctx.rotate(-0.26);
-  const w = h * .075, t = h * .030;
-  const g = ctx.createLinearGradient(-w, 0, w, 0);
-  g.addColorStop(0, rgba(col, .55)); g.addColorStop(.5, rgba(col, .95)); g.addColorStop(1, rgba(col, .6));
-  ctx.fillStyle = g;
-  ctx.fillRect(-w, -t, w * 2, t * 2);
-  ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .45;
-  ctx.shadowColor = col; ctx.shadowBlur = 16;
-  ctx.fillRect(-w, -t, w * 2, t * 2);
-  ctx.restore();
-  ctx.save();
-  ctx.translate(x + h * .012, y - h * .012);
-  ctx.fillStyle = rgba(col, .95);
-  ctx.beginPath(); ctx.arc(0, 0, h * .016, 0, TAU); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(0, -r * 1.25); ctx.lineTo(r, 0); ctx.lineTo(0, r * 1.25); ctx.lineTo(-r, 0);
+  ctx.closePath();
+  const g = ctx.createLinearGradient(0, -r, 0, r);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(.45, col); g.addColorStop(1, rgba(col, .55));
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,240,200,0.9)'; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .55;
+  ctx.shadowColor = col; ctx.shadowBlur = 18;
+  ctx.fillStyle = col; ctx.fill();
   ctx.restore();
 }
 
@@ -829,13 +827,13 @@ function drawDeskMap() {
   txt(ctx, t('map.title'), 40, 112, { size: 21, color: '#f2f8ff', glow: PAL.cyan, blur: 10, align: 'left', letter: ls(1.4) });
   txt(ctx, t('map.sub', { n: S.node, stage: t('map.stage') }), 40, 136, { size: TY.micro, color: 'rgba(170,210,240,0.8)', align: 'left', letter: ls(1) });
   hairline(ctx, 38, 152, 260);
-  uLabel(t('map.status'), 40, 174, { size: 11 });
+  uLabel(t('map.status'), 40, 174, { size: 12 });
   txt(ctx, t('common.gold'), 40, 202, { size: 12, color: 'rgba(195,225,250,0.85)', align: 'left', letter: 1 });
   txt(ctx, fmt(S.gold), 296, 202, { size: 17, color: '#ffe6a8', align: 'right' });
   txt(ctx, t('common.hp'), 40, 230, { size: 12, color: 'rgba(195,225,250,0.85)', align: 'left', letter: 1 });
   txt(ctx, Math.round(S.hp) + ' / ' + S.maxhp, 296, 230, { size: 14, color: '#c8ffe6', align: 'right' });
   bar(ctx, 40, 238, 256, 9, S.hp / S.maxhp, S.hp / S.maxhp < .3 ? PAL.crim : PAL.em, { r: 3 });
-  uLabel(t('map.relics'), 40, 270, { size: 11 });
+  uLabel(t('map.relics'), 40, 270, { size: 12 });
   txt(ctx, S.relics.length + ' / 8', 296, 270, { size: 12, color: 'rgba(180,215,245,0.8)', align: 'right' });
   ITEMS.forEach((it, i) => {
     if (S.relics.indexOf(it.id) < 0) return;
@@ -844,15 +842,15 @@ function drawDeskMap() {
     ctx.strokeStyle = rgba(RAR_COL[it.rar], .6); ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
     iconIn(ctx, it.id, bx + 20, by + 20, 32);
   });
-  uLabel(t('map.synergy'), 40, 378, { size: 11 });
+  uLabel(t('map.synergy'), 40, 378, { size: 12 });
   [['crimson', PAL.crim], ['storm', PAL.orange], ['gilded', PAL.gold]].forEach(([k, col], i) => {
-    pill(ctx, 40 + i * 86, 386, 80, 22, t('hud.syn.' + k) + ' ' + S.syn[k], col, { size: 11 });
+    pill(ctx, 40 + i * 86, 386, 80, 22, t('hud.syn.' + k) + ' ' + S.syn[k], col, { size: 12 });
   });
 
   panel(ctx, 992, 82, 266, 120, { r: 10 });
   txt(ctx, t('map.hint'), 1010, 110, { size: TY.body, color: 'rgba(205,232,255,0.9)', align: 'left', letter: ls(.8) });
   txt(ctx, t('map.node.boss') + ' · WAVE 10', 1010, 136, { size: 13, color: PAL.gold, align: 'left', letter: ls(.6) });
-  txt(ctx, t('brand.ver'), 1010, 178, { size: 11, color: 'rgba(150,190,225,0.6)', align: 'left', letter: 1 });
+  txt(ctx, t('brand.ver'), 1010, 178, { size: 12, color: 'rgba(150,190,225,0.6)', align: 'left', letter: 1 });
 
   MAP_EDGES.forEach(([a, b]) => {
     const na = nodeById(a), nb = nodeById(b);
@@ -916,7 +914,7 @@ function drawDeskShop() {
   stand('velvet', 1150, 700, 400, { col: heroColor(vc), aura: heroAura(vc), glow: .28 });
   panel(ctx, 1004, 74, 252, 92, { r: 10, stroke: 'rgba(255,46,166,0.38)' });
   wrapText(t('shop.sub'), 1018, 100, 224, 18, 13, { color: PAL.magHi, maxLines: 2, align: 'left' });
-  txt(ctx, 'VELVET · ' + t('armory.role.velvet'), 1018, 150, { size: 11, color: 'rgba(255,190,225,0.8)', align: 'left', letter: .6 });
+  txt(ctx, 'VELVET · ' + t('armory.role.velvet'), 1018, 150, { size: 12, color: 'rgba(255,190,225,0.8)', align: 'left', letter: .6 });
 
   txt(ctx, t('shop.title'), 30, 100, { size: 24, color: '#ffeaf4', glow: PAL.mag, blur: 16, align: 'left', letter: ls(1.6) });
   txt(ctx, t('shop.inspect'), 30, 124, { size: TY.body, color: 'rgba(210,230,248,0.8)', align: 'left', letter: ls(.8) });
@@ -957,8 +955,8 @@ function uShopCard(x, y, w, h, item, slot, idx) {
   glowDisc(ctx, x + 52, y + 66, 54, col, .25);
   iconIn(ctx, item.id, x + 52, y + 64, 76);
   fitText(ctx, itemName(item), x + 100, y + 30, w - 116, { size: 16, color: '#f2f8ff', glow: col, blur: 8, align: 'left', letter: .5 });
-  pill(ctx, x + 100, y + 42, 86, 20, t('rar.' + item.rar.toLowerCase()), col, { size: 11, letter: ls(.4) });
-  pill(ctx, x + 194, y + 42, 104, 20, t(ITEM_TAG[item.tag] || 'tag.luck'), col, { size: 11, letter: ls(.4) });
+  pill(ctx, x + 100, y + 42, 86, 20, t('rar.' + item.rar.toLowerCase()), col, { size: 12, letter: ls(.4) });
+  pill(ctx, x + 194, y + 42, 104, 20, t(ITEM_TAG[item.tag] || 'tag.luck'), col, { size: 12, letter: ls(.4) });
   wrapText(t(ITEM_DESC[item.id]), x + 100, y + 84, w - 122, 17, 13, { color: 'rgba(200,228,250,0.9)', maxLines: 3 });
   coinFace(ctx, x + 106, y + h - 28, 9, 1);
   txt(ctx, fmt(item.price), x + 122, y + h - 28, { size: 17, color: afford ? '#ffe6a8' : '#ff8a9a', align: 'left', letter: .3 });
@@ -1066,7 +1064,7 @@ function drawDeskOptions() {
   uSlider('bgm', 60, 340, 380, OPT.bgm, t('options.bgm'), PAL.gold);
   uSlider('sfx', 60, 398, 380, OPT.sfx, t('options.sfx'), PAL.mag);
   if (HAPTIC_OK) uToggle('haptic', 468, 390, t('options.haptic'), OPT.haptic, v => { OPT.haptic = v; if (v) vibrate(20); });
-  else txt(ctx, t('options.haptic.off'), 468, 410, { size: 11, color: 'rgba(160,200,235,0.55)', align: 'left', letter: .2 });
+  else txt(ctx, t('options.haptic.off'), 468, 410, { size: 12, color: 'rgba(160,200,235,0.55)', align: 'left', letter: .2 });
 
   btn('erase', 60, 470, 260, 42, t('options.erase'), { size: 13, letter: ls(1), onClick: () => { clearRun(); SHOPMSG = { text: t('options.erased'), t: 0 }; sfx('deny', .6); } });
   if (SHOPMSG) txt(ctx, SHOPMSG.text, 336, 492, { size: 12, color: PAL.goldHi, align: 'left', letter: .4 });
@@ -1098,7 +1096,7 @@ function drawDeskOptions() {
   vgp.addColorStop(0, 'rgba(0,0,0,0)'); vgp.addColorStop(1, 'rgba(0,0,0,0.5)');
   ctx.fillStyle = vgp; ctx.fillRect(px, py, pw, ph);
   ctx.restore();
-  txt(ctx, 'OFL: Cinzel · Rajdhani · Noto Sans', 684, 600, { size: 11, color: 'rgba(150,190,225,0.55)', align: 'left', letter: .2 });
+  txt(ctx, 'OFL: Cinzel · Rajdhani · Noto Sans', 684, 600, { size: 12, color: 'rgba(150,190,225,0.55)', align: 'left', letter: .2 });
   uFooter([['ESC', t('common.back')]], t('brand.ver'));
 }
 function uSlider(id, x, y, w, val, label, color) {

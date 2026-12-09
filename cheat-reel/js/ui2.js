@@ -22,8 +22,8 @@ function drawPhoneBattle() {
   const ctrlH = Math.max(P(96), Math.round(H * 0.118));
   const ctrlY = H - P(14) - ctrlH;
   const nextH = Math.max(P(58), Math.round(H * 0.084));
-  const nextY = ctrlY - P(10) - nextH;
-  const rigY = nextY - P(22);
+  const nextY = ctrlY - P(11) - nextH;
+  const rigY = nextY - P(34);
   const cabX = P(12), cabW = W - 2 * cabX;
   const cabY = Math.round(H * 0.395);
   const cabH = rigY - cabY - P(4);
@@ -71,13 +71,13 @@ function drawPhoneBattle() {
 
   /* ---- next spin ---- */
   panel(ctx, cabX, nextY, cabW, nextH, { r: 10, stroke: 'rgba(255,205,120,0.36)' });
-  uLabel(t('hud.next'), cabX + P(10), nextY + P(18), { size: P(12), color: 'rgba(255,225,170,0.95)' });
-  txt(ctx, t('hud.next.sub'), cabX + P(10), nextY + P(34), { size: P(10), color: 'rgba(255,225,170,0.6)', align: 'left', letter: .2 });
-  const rerollW = P(78);
-  const bs = nextH - P(12);
+  uLabel(t('hud.next'), cabX + P(11), nextY + nextH / 2 + 1, { size: P(12), color: 'rgba(255,225,170,0.95)' });
+  const rerollW = P(72);
   const gapC = P(6);
+  const labelW = P(84);
+  const bs = Math.min(nextH - P(10), Math.floor((cabW - labelW - rerollW - P(30) - 2 * gapC) / 3));
   const cellsW = 3 * bs + 2 * gapC;
-  const startX = cabX + cabW - rerollW - P(10) - P(6) - cellsW;
+  const startX = cabX + labelW + P(4);
   const bf = b.bossFx;
   const mask = bf && bf.mask ? (bf.maskCell === undefined ? (bf.maskCell = (Math.random() * 3) | 0) : bf.maskCell) : -1;
   for (let c = 0; c < 3; c++) {
@@ -90,7 +90,7 @@ function drawPhoneBattle() {
       drawSymbolTile(ctx, S.preview[c], bx, by, bs, bs, { symScale: .62 });
     }
   }
-  btn('p_reroll', cabX + cabW - rerollW - P(10), nextY + P(6), rerollW, nextH - P(12), t('common.reroll') + '\n' + S.rerolls, { size: P(11), letter: .2, onClick: rerollPreview });
+  btn('p_reroll', cabX + cabW - rerollW - P(11), nextY + P(6), rerollW, nextH - P(12), t('common.reroll') + '\n' + S.rerolls, { size: P(11), letter: .2, onClick: rerollPreview });
 
   /* ---- controls ---- */
   const nw = P(116);
@@ -98,10 +98,9 @@ function drawPhoneBattle() {
     primary: !b.spin.active && !b.over, size: P(24), letter: ls(2), onClick: startSpin
   });
   const nx2 = cabX + cabW - nw;
-  const half = (ctrlH - P(10)) / 2;
+  const half = (ctrlH - P(11)) / 2;
   uGlyphBtn('p_nup', nx2, ctrlY, nw, half, '▲', PAL.gold, () => nudgeColumn(NUDGESEL, -1), { pulse: S.hintPulse > 0 || ready });
-  uGlyphBtn('p_ndn', nx2, ctrlY + half + P(10), nw, half, '▼', PAL.gold, () => nudgeColumn(NUDGESEL, 1));
-  txt(ctx, t('hud.nudge') + ' ' + (NUDGESEL + 1) + ' ×' + S.nudges, nx2 + nw / 2, ctrlY - P(6), { size: P(11), color: ready ? PAL.goldHi : C_DIM, align: 'center', letter: .2 });
+  uGlyphBtn('p_ndn', nx2, ctrlY + half + P(11), nw, half, '▼', PAL.gold, () => nudgeColumn(NUDGESEL, 1));
 
   uFx(UILAST_DT); uFloats(UILAST_DT);
   if (S.bossIntro > 0) drawBossIntroPhone(P);
@@ -133,7 +132,7 @@ function uAllyRowPhone(P, y, h) {
     ctx.restore();
     fitText(ctx, d.name, x + h, y + P(18), w - h - 10, { size: P(12), color: '#eaf5ff', glow: heroColor(c), blur: 5, align: 'left', letter: 0 });
     const hpv = S ? clamp(S.hp / S.maxhp, 0, 1) : 1;
-    bar(ctx, x + h, y + P(26), w - h - 12, P(10), hpv, hpv < .3 ? PAL.crim : PAL.em, { r: 3 });
+    bar(ctx, x + h, y + P(26), w - h - 12, P(11), hpv, hpv < .3 ? PAL.crim : PAL.em, { r: 3 });
     if (S.battle) S.battle.heroPose[i] = Math.max(0, pose - 0.05);
   });
 }
@@ -224,16 +223,16 @@ function drawCodexPhone(P) {
   });
   cy += 4 * P(54) + P(18);
   uLabel(t('codex.hands'), x + P(18), cy, { size: P(13), color: 'rgba(255,225,170,0.95)' });
-  cy += P(10);
+  cy += P(11);
   HANDS.forEach((hh, i) => {
     const by = cy + i * P(46);
     hh.need.forEach((s, j) => drawSymbolTile(ctx, s, x + P(18) + j * P(30), by, P(26), P(26), { symScale: .58 }));
-    txt(ctx, t(hh.key + '.name'), x + P(18) + P(100), by + P(10), { size: P(12), color: '#f2f8ff', align: 'left', letter: .2 });
+    txt(ctx, t(hh.key + '.name'), x + P(18) + P(100), by + P(11), { size: P(12), color: '#f2f8ff', align: 'left', letter: .2 });
     txt(ctx, t(hh.key + '.fx'), x + P(18) + P(100), by + P(24), { size: P(11), color: 'rgba(190,225,250,0.8)', align: 'left', letter: 0 });
   });
   cy += 3 * P(46) + P(16);
   uLabel(t('codex.relics') + '  ' + S.relics.length + '/8', x + P(18), cy, { size: P(13), color: 'rgba(255,225,170,0.95)' });
-  cy += P(10);
+  cy += P(11);
   ITEMS.forEach((it, i) => {
     const row = (i / 2) | 0, col = i % 2;
     const bx = x + P(18) + col * ((w - P(36)) / 2), by = cy + row * P(44);
@@ -345,7 +344,7 @@ function drawPhoneArmory() {
     ctx.fillStyle = sel ? rgba(a.col, .2) : 'rgba(10,20,34,0.8)'; ctx.fill();
     ctx.strokeStyle = sel ? a.col : 'rgba(90,150,200,0.28)'; ctx.lineWidth = sel ? 2 : 1; ctx.stroke(); ctx.restore();
     txt(ctx, t(a.key), bx + P(8), y + P(15), { size: P(11), color: '#e6f2ff', align: 'left', letter: .2 });
-    txt(ctx, t(a.fx), bx + P(8), y + P(30), { size: P(10), color: 'rgba(170,212,240,0.8)', align: 'left', letter: 0 });
+    txt(ctx, t(a.fx), bx + P(8), y + P(30), { size: P(11), color: 'rgba(170,212,240,0.8)', align: 'left', letter: 0 });
     hot('pa' + i, bx, y, bw - P(8), P(38), () => { c.aura = i; saveCrew(); sfx('click', .5); });
   });
   y += P(48);
@@ -359,15 +358,15 @@ function drawPhoneArmory() {
     ctx.save(); rrPath(ctx, bx, y, bw, P(40), 7);
     ctx.fillStyle = sel ? 'rgba(37,232,255,0.18)' : 'rgba(10,20,34,0.8)'; ctx.fill();
     ctx.strokeStyle = sel ? PAL.cyan : 'rgba(90,150,200,0.28)'; ctx.lineWidth = sel ? 2 : 1; ctx.stroke(); ctx.restore();
-    fitText(ctx, t(sk.key), bx + bw / 2, y + P(17), bw - P(10), { size: P(11), color: '#e6f2ff', align: 'center', letter: 0 });
-    fitText(ctx, t(sk.fx), bx + bw / 2, y + P(32), bw - P(10), { size: P(10), color: 'rgba(170,212,240,0.8)', align: 'center', letter: 0 });
+    fitText(ctx, t(sk.key), bx + bw / 2, y + P(17), bw - P(11), { size: P(11), color: '#e6f2ff', align: 'center', letter: 0 });
+    fitText(ctx, t(sk.fx), bx + bw / 2, y + P(32), bw - P(11), { size: P(11), color: 'rgba(170,212,240,0.8)', align: 'center', letter: 0 });
     hot('ps' + i, bx, y, bw, P(40), () => { c.skin = i; saveCrew(); sfx('click', .5); });
   });
   y += P(50);
 
   const st = crewStats();
   fitText(ctx, t('armory.squad') + '  ' + t('armory.atk') + ' ' + Math.round(st.dmgMul * 100) + '% · ' + t('armory.crit') + ' ' + Math.round(st.crit * 100) + '% · ' + t('armory.hp') + ' ' + st.maxHp + ' · ' + t('armory.gold') + ' ' + Math.round(st.goldMul * 100) + '%',
-    24, y + P(10), W - 48, { size: P(11), color: 'rgba(200,230,250,0.85)', align: 'left', letter: .2 });
+    24, y + P(11), W - 48, { size: P(11), color: 'rgba(200,230,250,0.85)', align: 'left', letter: .2 });
 
   const by = H - P(80);
   if (ARMORY.mode === 'run') {
@@ -394,7 +393,7 @@ function drawPhoneMap() {
   txt(ctx, Math.round(S.hp) + ' / ' + S.maxhp, 150, y + P(45), { size: P(12), color: '#c8ffe6', align: 'left' });
   bar(ctx, 34, y + P(56), W - 68, P(12), S.hp / S.maxhp, S.hp / S.maxhp < .3 ? PAL.crim : PAL.em, { r: 4 });
   [['crimson', PAL.crim], ['storm', PAL.orange], ['gilded', PAL.gold]].forEach(([k, col], i) => {
-    pill(ctx, 34 + i * P(96), y + P(76), P(88), P(22), t('hud.syn.' + k) + ' ' + S.syn[k], col, { size: P(10) });
+    pill(ctx, 34 + i * P(96), y + P(76), P(88), P(22), t('hud.syn.' + k) + ' ' + S.syn[k], col, { size: P(11) });
   });
   y += P(130);
 
@@ -433,8 +432,8 @@ function drawPhoneMap() {
     if (can || cur) { ctx.shadowColor = col; ctx.shadowBlur = 14; }
     ctx.stroke(); ctx.restore();
     drawSymbol(ctx, NODE_SYM[n.type], x, yy, rr * 1.02, { alpha: cur || can || visited ? 1 : .35 });
-    txt(ctx, t(NODE_LABEL[n.type]), x, yy + rr + P(14), { size: P(10), color: cur ? '#fff3d4' : can ? col : 'rgba(165,200,230,0.6)', align: 'center', letter: .2 });
-    if (can) hot('pn' + n.id, x - rr - P(10), yy - rr - P(10), rr * 2 + P(20), rr * 2 + P(20), () => travel(n.id));
+    txt(ctx, t(NODE_LABEL[n.type]), x, yy + rr + P(14), { size: P(11), color: cur ? '#fff3d4' : can ? col : 'rgba(165,200,230,0.6)', align: 'center', letter: .2 });
+    if (can) hot('pn' + n.id, x - rr - P(11), yy - rr - P(11), rr * 2 + P(20), rr * 2 + P(20), () => travel(n.id));
   });
 
   const ab = S.abandonArm;
@@ -451,7 +450,7 @@ function drawPhoneShop() {
   drawPhoneCrumbs(P, t('shop.title'));
   let y = P(62);
   txt(ctx, t('shop.title'), 24, y + P(16), { size: P(18), color: '#ffeaf4', glow: PAL.mag, blur: 12, align: 'left', letter: .6 });
-  coinFace(ctx, W - 24 - P(90), y + P(10), P(10), 1);
+  coinFace(ctx, W - 24 - P(90), y + P(11), P(11), 1);
   txt(ctx, fmt(S.gold), W - 24 - P(66), y + P(11), { size: P(17), color: '#ffe6a8', align: 'left' });
   y += P(34);
   const gap = P(8);
@@ -465,7 +464,7 @@ function drawPhoneShop() {
   const by = H - P(112);
   btn('p_shopreroll', 24, by, W / 2 - 32, P(66), S.shopRerolled ? t('shop.reroll', { n: 40 }) : t('shop.freereroll'), { size: P(13), onClick: rerollShop });
   btn('p_shopleave', W / 2 + 8, by, W / 2 - 32, P(66), t('shop.leave'), { primary: true, size: P(15), onClick: gotoMap });
-  if (SHOPMSG) txt(ctx, SHOPMSG.text, W / 2, by - P(10), { size: P(12), color: PAL.goldHi, align: 'center' });
+  if (SHOPMSG) txt(ctx, SHOPMSG.text, W / 2, by - P(11), { size: P(12), color: PAL.goldHi, align: 'center' });
 }
 function drawShopCardP(x, y, w, h, item, slot, idx, P) {
   const col = RAR_COL[item.rar];
@@ -508,7 +507,7 @@ function drawPhoneAltar() {
   txt(ctx, t('altar.sub'), W / 2, y + P(40), { size: P(12), color: 'rgba(215,205,255,0.85)', align: 'center', letter: .4 });
   y += P(58);
   const cards = S.altarCards || ['crimson', 'storm', 'gilded'];
-  const cardH = (H - y - P(150)) / 3 - P(10);
+  const cardH = (H - y - P(150)) / 3 - P(11);
   cards.forEach((id, i) => {
     const def = CARD_DEFS.find(c => c.id === id);
     const cy = y + i * (cardH + P(12));
@@ -544,7 +543,7 @@ function drawPhoneOptions() {
   txt(ctx, t('options.language'), 24, y, { size: P(13), color: PAL.gold });
   y += P(12);
   LANGS.forEach((lg, i) => {
-    const bw = (W - 60) / 2, bh = P(56), bx = 24 + (i % 2) * (bw + P(12)), by = y + ((i / 2) | 0) * (bh + P(10));
+    const bw = (W - 60) / 2, bh = P(56), bx = 24 + (i % 2) * (bw + P(12)), by = y + ((i / 2) | 0) * (bh + P(11));
     const sel = LANG === lg;
     ctx.save(); rrPath(ctx, bx, by, bw, bh, 8);
     ctx.fillStyle = sel ? 'rgba(37,232,255,0.2)' : 'rgba(10,20,34,0.88)'; ctx.fill();
@@ -552,7 +551,7 @@ function drawPhoneOptions() {
     txt(ctx, LANG_LABEL[lg], bx + bw / 2, by + bh / 2 + 1, { size: P(15), color: sel ? '#eafcff' : 'rgba(210,235,252,0.85)', align: 'center' });
     hot('pl' + lg, bx, by, bw, bh, () => { applyLang(lg); saveOpts(); sfx('click', .6); });
   });
-  y += 2 * (P(56) + P(10)) + P(10);
+  y += 2 * (P(56) + P(11)) + P(11);
   hairline(ctx, 24, y, W - 48);
   y += P(28);
   uSlider('pcrt', 24, y, W - 120, OPT.crt, t('options.crt'), PAL.cyan);
