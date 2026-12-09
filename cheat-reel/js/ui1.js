@@ -12,6 +12,45 @@ const C_VAL = '#eaf6ff';
 function uLabel(str, x, y, o) { txt(ctx, str, x, y, Object.assign({ size: TY.micro, color: C_LABEL, letter: ls(1.5), align: 'left' }, o || {})); }
 function uVal(str, x, y, o) { txt(ctx, str, x, y, Object.assign({ size: TY.mid, color: C_VAL, align: 'left' }, o || {})); }
 function uStatLine(d) { return t('armory.atk') + ' ' + d.atk + ' · ' + t('armory.crit') + ' ' + Math.round(d.crit * 100) + '%'; }
+/* v2.1 — one honest line per character: the equipped aura/headgear already
+   folded into the numbers, so the armory never shows a bare base value. */
+function uCharLine(c) {
+  const s = charStats(c);
+  let out;
+  if (s.house) {
+    out = t('armory.gold') + ' +' + Math.round(s.gold * 100) + '%';
+    if (s.crit) out += ' · ' + t('armory.crit') + ' +' + Math.round(s.crit * 100) + '%';
+    if (s.hp) out += ' · ' + t('armory.hp') + ' +' + Math.round(s.hp * 100) + '%';
+    if (s.skinAtk) out += ' · ' + t('armory.atk') + ' +' + Math.round(s.skinAtk * 100) + '%';
+  } else {
+    out = t('armory.atk') + ' ' + Math.round(s.atk) + ' · ' + t('armory.crit') + ' ' + Math.round(s.crit * 100) + '%';
+    if (s.hp) out += ' · ' + t('armory.hp') + ' +' + Math.round(s.hp * 100) + '%';
+    if (s.rerolls) out += ' · ' + t('common.reroll') + ' +' + s.rerolls;
+  }
+  return out;
+}
+function uSquadLine(st) {
+  return t('armory.atk') + ' ' + Math.round(st.dmgMul * 100) + '% · ' + t('armory.crit') + ' ' + Math.round(st.crit * 100) + '% · '
+    + t('armory.hp') + ' ' + st.maxHp + ' · ' + t('armory.gold') + ' ' + Math.round(st.goldMul * 100) + '% · ' + t('common.reroll') + ' ×' + st.rerolls;
+}
+/* short forms for the narrow phone armory (two short lines instead of one
+   unreadably shrunk line) */
+function uCharLineShort(c) {
+  const s = charStats(c), p = [];
+  if (s.house) {
+    p.push(t('armory.gold') + ' +' + Math.round(s.gold * 100) + '%');
+    if (s.crit) p.push(t('armory.crit') + ' +' + Math.round(s.crit * 100) + '%');
+    if (s.hp) p.push(t('armory.hp') + ' +' + Math.round(s.hp * 100) + '%');
+  } else {
+    p.push(t('armory.atk') + ' ' + Math.round(s.atk));
+    p.push(t('armory.crit') + ' ' + Math.round(s.crit * 100) + '%');
+  }
+  return p.join(' · ');
+}
+function uSquadLineShort(st) {
+  return t('armory.atk') + ' ' + Math.round(st.dmgMul * 100) + '% · ' + t('armory.crit') + ' ' + Math.round(st.crit * 100) + '% · '
+    + t('armory.hp') + ' ' + st.maxHp + ' · ' + t('armory.gold') + ' ' + Math.round(st.goldMul * 100) + '%';
+}
 function uDmg(c, x, y, text, o) {
   o = o || {};
   const size = o.size || 26;
@@ -290,7 +329,10 @@ function uReelColumn(c, x, y, w, h, strip, pos, wrap) {
     drawSymbolTile(ctx, s, x + 7, cy - (cellh - 14) / 2, w - 14, cellh - 14, { mark: matched, hot: matched ? 1 : 0, pay: r === 1, symScale: .72 });
   }
   ctx.restore();
-  hot('reel' + c, x, y, w, h, () => { NUDGESEL = c; if (S) { S.kbAim = true; S.aiming = S.nudges > 0; } sfx('click', .35); });
+  const pick = () => { NUDGESEL = c; if (S) { S.kbAim = true; S.aiming = S.nudges > 0; } sfx('click', .35); };
+  hot('reel' + c, x, y, w, h, pick);
+  /* v2.1 — per-symbol hotspots so hover / tap names the symbol instantly */
+  for (let r = 0; r < 3; r++) hot('sym' + c + r, x + 4, y + r * cellh + 4, w - 8, cellh - 8, pick, { sym: S.reels[c][r] });
 }
 
 /* ------------------------------------------------------------ header */
@@ -304,7 +346,7 @@ function uHeader(crumb, opts) {
   const hg = hGrad(ctx, 0, 0, W, 0, [[0, 'rgba(255,205,120,0)'], [.2, 'rgba(255,205,120,0.28)'], [1, 'rgba(255,205,120,0.05)']]);
   ctx.fillStyle = hg; ctx.fillRect(0, 54, W, 1);
 
-  uChip('pausechip', 1224, 10, 40, 30, '❚❚', PAL.steel, opts.noPause ? null : () => { if (S) S.paused = !S.paused; }, { size: 12 });
+  uChip('pausechip', 1224, 10, 40, 30, '||', PAL.steel, opts.noPause ? null : () => { if (S) S.paused = !S.paused; }, { size: 12 });
   uChip('codexchip', 1128, 10, 86, 30, t('hud.codex'), PAL.violet, () => { UI.codex = !UI.codex; }, { size: TY.micro });
   uChip('langchip', 1060, 10, 58, 30, LANG.toUpperCase(), PAL.violet, () => gotoOptions(SCR === 'battle' ? 'battle' : (SCR === 'shop' || SCR === 'altar' || SCR === 'map') ? 'runmap' : 'title'), { size: TY.micro });
 
@@ -359,12 +401,12 @@ function drawDeskBattle() {
   });
   uLabel(t('hud.synergy'), DL.left, 486, { size: 12 });
   [['crimson', PAL.crim], ['storm', PAL.orange], ['gilded', PAL.gold]].forEach(([k, col], i) => {
-    pill(ctx, DL.left + i * 60, 492, 56, 20, t('hud.syn.' + k) + ' ' + S.syn[k], col, { size: 12, letter: 0 });
+    pill(ctx, DL.left + i * 60, 492, 60, 20, t('hud.syn.' + k) + ' ' + S.syn[k], col, { size: 11, letter: 0 });
   });
   txt(ctx, t('hud.combo', { n: S.combo }), DL.left, 536, { size: 20, color: S.combo > 0 ? PAL.goldHi : 'rgba(140,180,215,0.55)', align: 'left', letter: 2 });
   if (S.relics.indexOf('item_rigged_coin') >= 0) {
     const safeOn = !b.safeUsed;
-    txt(ctx, t('hud.safe') + (safeOn ? ' ◆' : ' ◇'), DL.left, 560, { size: TY.micro, color: safeOn ? PAL.cyanHi : 'rgba(140,180,215,0.4)', align: 'left', letter: 1 });
+    txt(ctx, t('hud.safe') + (safeOn ? ' •' : ' ·'), DL.left, 560, { size: TY.micro, color: safeOn ? PAL.cyanHi : 'rgba(140,180,215,0.4)', align: 'left', letter: 1 });
   }
 
   b.enemies.forEach(e => uEnemy(e));
@@ -440,7 +482,7 @@ function uHeroCard(x, y, w, h, c, i) {
   const tx = x + pw + 12;
   fitText(ctx, d.name, tx, y + 17, w - pw - 18, { size: 13, color: '#eaf5ff', glow: col, blur: 6, align: 'left', letter: .4 });
   txt(ctx, t(d.role), tx, y + 33, { size: 12, color: col, align: 'left', letter: ls(1.2) });
-  txt(ctx, uStatLine(d), tx, y + 48, { size: 12, color: 'rgba(175,212,242,0.75)', align: 'left', letter: 0 });
+  fitText(ctx, uCharLine(c), tx, y + 48, w - pw - 18, { size: 11, color: 'rgba(175,212,242,0.75)', align: 'left', letter: 0 });
   bar(ctx, tx, y + h - 22, w - pw - 16, 7, hpv, hpv < .3 ? PAL.crim : PAL.em, { r: 3 });
   hot('hero' + i, x, y, w, h, () => { UI.tip = { hero: c.id, x: x + w + 8, y: y }; UI.tipT = 2.6; });
 }
@@ -448,7 +490,8 @@ function uHeroCard(x, y, w, h, c, i) {
 function uPreviewPanel(x, y, w, h) {
   panel(ctx, x, y, w, h, { r: 8, stroke: 'rgba(255,205,120,0.34)' });
   uLabel(t('hud.next'), x + 12, y + 22, { size: 12, color: 'rgba(255,225,170,0.95)' });
-  txt(ctx, t('hud.next.sub'), x + 12, y + 40, { size: 12, color: 'rgba(255,225,170,0.55)', align: 'left', letter: ls(.8) });
+  txt(ctx, t('common.reroll') + ' ×' + S.rerolls, x + 12, y + 42, { size: 12, color: 'rgba(255,235,190,0.8)', align: 'left', letter: .2 });
+  txt(ctx, t('hud.nudge') + ' ×' + S.nudges, x + 12, y + 60, { size: 12, color: S.nudges > 0 ? PAL.goldHi : 'rgba(160,195,225,0.5)', align: 'left', letter: .2 });
   const bf = S.battle.bossFx;
   const mask = bf && bf.mask ? (bf.maskCell === undefined ? (bf.maskCell = (Math.random() * 3) | 0) : bf.maskCell) : -1;
   for (let c = 0; c < 3; c++) {
@@ -461,7 +504,6 @@ function uPreviewPanel(x, y, w, h) {
       drawSymbolTile(ctx, S.preview[c], bx, by, bs, bs, { symScale: .64 });
     }
   }
-  btn('preReroll', x + w - 86, y + 10, 74, 56, t('common.reroll') + '\n' + S.rerolls, { size: 12, letter: .3, onClick: rerollPreview });
 }
 
 function uMatchPanel(x, y, w, h) {
@@ -553,7 +595,7 @@ function drawCodex() {
   panel(ctx, x, y, w, h, { r: 14, stroke: 'rgba(255,205,120,0.5)', glow: 'rgba(255,180,60,0.3)' });
   neonText(ctx, t('codex.title'), x + 28, y + 40, { font: 'Cinzel', weight: 900, size: 28, color: '#fff3d4', glow: PAL.gold, blur: 20, align: 'left', letter: 2 });
   txt(ctx, t('codex.hint'), x + w - 92, y + 40, { size: TY.micro, color: 'rgba(180,210,240,0.7)', align: 'right', letter: 1 });
-  uChip('codexClose', x + w - 60, y + 22, 36, 32, '✕', PAL.steel, () => { UI.codex = false; }, { size: 14 });
+  uChip('codexClose', x + w - 60, y + 22, 36, 32, '×', PAL.steel, () => { UI.codex = false; }, { size: 14 });
 
   uLabel(t('codex.symbols'), x + 28, y + 76, { size: 12, color: 'rgba(255,225,170,0.95)' });
   SYM_KEYS.forEach((k, i) => {
@@ -595,7 +637,7 @@ function uTooltip() {
   let title = '', lines = [], col = PAL.gold;
   if (tip.sym) {
     const d = SYM[tip.sym];
-    title = d.label; col = d.color;
+    title = symLabel(tip.sym); col = d.color;
     lines = [t(d.role), t('sympow', { n: d.power.toFixed(2) })];
   } else if (tip.relic) {
     const it = ITEMS.find(i => i.id === tip.relic);
@@ -604,7 +646,7 @@ function uTooltip() {
   } else if (tip.hero) {
     const d = DEF[tip.hero];
     title = d.name; col = PAL.cyan;
-    lines = [t(d.role) + ' · ' + t('tag.' + d.id), uStatLine(d)];
+    lines = [t(d.role) + ' · ' + t('tag.' + d.id), uCharLine(CREW.find(cc => cc.id === tip.hero) || CREW[0])];
   }
   const w = 250, lh = 17, h = 34 + lines.length * lh;
   let x = Math.min(W - w - 8, tip.x + 12), y = Math.min(H - h - 8, Math.max(8, tip.y - h / 2));
@@ -631,6 +673,7 @@ function drawDeskTitle() {
   hairline(ctx, 440, 232, 400, 'rgba(120,200,255,0.25)');
 
   const hasSave = !!localStorage.getItem(RUN_KEY);
+  uChip('t_lang', 1198, 10, 64, 32, LANG.toUpperCase(), PAL.violet, () => gotoOptions('title'), { size: 12 });
   const items = [{ id: 'new', label: t('menu.new'), act: () => gotoArmory('run'), primary: true }];
   if (hasSave) items.push({ id: 'continue', label: t('menu.continue', { n: saveWave() }), act: continueRun });
   items.push({ id: 'armory', label: t('menu.armory'), act: () => gotoArmory('view') });
@@ -677,7 +720,7 @@ function drawDeskArmory() {
     ctx.restore();
     fitText(ctx, d.name, 108, y + 24, 156, { size: 15, color: '#eaf5ff', glow: heroColor(c), blur: 8, align: 'left', letter: .4 });
     txt(ctx, t(d.role), 108, y + 42, { size: TY.micro, color: heroColor(c), align: 'left', letter: ls(1) });
-    txt(ctx, uStatLine(d), 108, y + 62, { size: 12, color: 'rgba(180,215,245,0.8)', align: 'left', letter: 0 });
+    fitText(ctx, uCharLine(c), 108, y + 62, 156, { size: 12, color: 'rgba(180,215,245,0.8)', align: 'left', letter: 0 });
     txt(ctx, i === 3 ? t('armory.house') : t('armory.active'), 108, y + 80, { size: 12, color: 'rgba(160,200,235,0.6)', align: 'left', letter: .8 });
     hot('crew' + i, 24, y, 250, 92, () => { ARMORY.sel = i; sfx('click', .5); });
   });
@@ -716,14 +759,21 @@ function drawDeskArmory() {
   uLabel(t('armory.aura'), px + 18, 186, { size: 12 });
   AURAS.forEach((a, i) => {
     const y = 196 + i * 34, sel = c.aura === i;
+    const ok = auraValid(c, i);
     ctx.save(); rrPath(ctx, px + 18, y, pw - 36, 30, 6);
     ctx.fillStyle = sel ? rgba(a.col, .18) : 'rgba(10,20,34,0.75)'; ctx.fill();
     ctx.strokeStyle = sel ? a.col : 'rgba(90,150,200,0.25)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; glowDisc(ctx, px + 34, y + 15, 14, a.col, .85); ctx.restore();
+    ctx.save(); ctx.globalAlpha = ok ? 1 : .35; ctx.globalCompositeOperation = 'lighter'; glowDisc(ctx, px + 34, y + 15, 14, a.col, .85); ctx.restore();
+    ctx.save(); ctx.globalAlpha = ok ? 1 : .4;
     txt(ctx, t(a.key), px + 50, y + 14, { size: 12, color: '#e6f2ff', align: 'left', letter: .4 });
-    txt(ctx, t(a.fx), px + 190, y + 14, { size: 12, color: 'rgba(160,205,235,0.8)', align: 'left', letter: 0 });
-    if (sel) txt(ctx, '◆', px + pw - 34, y + 15, { size: 12, color: a.col, align: 'center' });
-    hot('aura' + i, px + 18, y, pw - 36, 30, () => { c.aura = i; saveCrew(); sfx('click', .55); });
+    txt(ctx, t(a.fx), px + 150, y + 14, { size: 12, color: 'rgba(160,205,235,0.8)', align: 'left', letter: 0 });
+    ctx.restore();
+    if (!ok) txt(ctx, t('armory.houseonly'), px + pw - 34, y + 15, { size: 11, color: 'rgba(255,140,160,0.9)', align: 'right', letter: .2 });
+    else if (sel) txt(ctx, '•', px + pw - 34, y + 15, { size: 12, color: a.col, align: 'center' });
+    hot('aura' + i, px + 18, y, pw - 36, 30, () => {
+      if (!ok) { sfx('deny', .6); SHOPMSG = { text: t('armory.noaura'), t: 0 }; return; }
+      c.aura = i; saveCrew(); SHOPMSG = { text: t('armory.bought'), t: 0 }; sfx('click', .55);
+    });
   });
 
   uLabel(t('armory.skin'), px + 18, 306, { size: 12 });
@@ -736,26 +786,17 @@ function drawDeskArmory() {
     ctx.strokeStyle = sel ? PAL.cyan : 'rgba(90,150,200,0.25)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
     txt(ctx, t(s.key), bx + 12, by + 13, { size: 12, color: '#e6f2ff', align: 'left', letter: .2 });
     txt(ctx, t(s.fx), bx + 130, by + 13, { size: 12, color: 'rgba(160,205,235,0.8)', align: 'left', letter: 0 });
-    hot('skin' + i, bx, by, 250, 30, () => { c.skin = i; saveCrew(); sfx('click', .55); });
+    hot('skin' + i, bx, by, 250, 30, () => { c.skin = i; saveCrew(); SHOPMSG = { text: t('armory.bought'), t: 0 }; sfx('click', .55); });
   });
 
   const st = crewStats();
   hairline(ctx, px + 18, 404, pw - 36, 'rgba(120,180,235,0.22)');
   uLabel(t('armory.stats'), px + 18, 424, { size: 12, color: PAL.gold });
-  const h = DEF[c.id];
-  const srow = [
-    [t('armory.atk'), String(h.atk)],
-    [t('armory.crit'), Math.round((h.crit + ((AURAS[c.aura] || {}).crit || 0)) * 100) + '%'],
-    [t('armory.squad'), Math.round(st.dmgMul * 100) + '%'],
-    [t('armory.hp'), String(st.maxHp)],
-    [t('armory.gold'), Math.round(st.goldMul * 100) + '%']
-  ];
-  srow.forEach((r, i) => {
-    const bx = px + 18 + (i % 3) * 176, by = 446 + ((i / 3) | 0) * 30;
-    txt(ctx, r[0], bx, by, { size: 12, color: 'rgba(160,205,235,0.8)', align: 'left', letter: .8 });
-    txt(ctx, r[1], bx + 78, by, { size: 15, color: '#eaf6ff', align: 'left', letter: .2 });
-  });
-  txt(ctx, t('armory.honest'), px + 18, 504, { size: 12, color: 'rgba(150,190,225,0.7)', align: 'left', letter: .2 });
+  fitText(ctx, uCharLine(c), px + 18, 446, pw - 36, { size: 14, color: '#eaf6ff', align: 'left', letter: .2 });
+  uLabel(t('armory.squad'), px + 18, 466, { size: 12, color: 'rgba(190,225,250,0.9)' });
+  fitText(ctx, uSquadLine(st), px + 86, 466, pw - 104, { size: 13, color: 'rgba(220,240,255,0.9)', align: 'left', letter: .2 });
+  txt(ctx, t('armory.honest'), px + 18, 488, { size: 11, color: 'rgba(150,190,225,0.7)', align: 'left', letter: .2 });
+  if (SHOPMSG) txt(ctx, SHOPMSG.text, px + 18, 506, { size: 12, color: PAL.goldHi, align: 'left', letter: .2 });
 
   if (ARMORY.mode === 'run') {
     btn('deploy', px + 18, 534, 250, 50, t('armory.deploy'), { primary: true, size: 16, letter: ls(3.4), onClick: beginFromArmory });
@@ -769,34 +810,52 @@ function drawDeskArmory() {
 function drawHeadgear(c, x, floor, h, d) {
   const b = SPR[d.key]; if (!b) return;
   const hd = d.head || { y: .885, w: .13 };
+  const hx = x + h * (hd.cx || 0);
   const hy = floor - h * hd.y;
   const hw = h * hd.w;
   const col = heroColor(c);
   ctx.save();
   if (c.skin === 0) {
-    ctx.fillStyle = 'rgba(8,12,20,0.9)';
-    rrPath(ctx, x - hw * .52, hy - hw * .3, hw * 1.04, hw * .6, hw * .18); ctx.fill();
-    ctx.strokeStyle = 'rgba(120,150,180,0.55)'; ctx.lineWidth = 1.2; ctx.stroke();
+    /* visor mask across the eyes */
+    ctx.fillStyle = 'rgba(8,12,20,0.92)';
+    rrPath(ctx, hx - hw * .52, hy - hw * .26, hw * 1.04, hw * .52, hw * .16); ctx.fill();
+    ctx.strokeStyle = 'rgba(130,160,190,0.6)'; ctx.lineWidth = 1.2; ctx.stroke();
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = col;
     ctx.shadowColor = col; ctx.shadowBlur = 10;
-    ctx.fillRect(x - hw * .34, hy - hw * .08, hw * .2, hw * .07);
-    ctx.fillRect(x + hw * .14, hy - hw * .08, hw * .2, hw * .07);
+    ctx.fillRect(hx - hw * .34, hy - hw * .06, hw * .2, hw * .06);
+    ctx.fillRect(hx + hw * .14, hy - hw * .06, hw * .2, hw * .06);
     ctx.restore();
   } else if (c.skin === 1) {
+    /* horned helm */
     ctx.fillStyle = 'rgba(18,14,24,0.95)';
-    ctx.beginPath(); ctx.moveTo(x - hw * .56, hy - hw * .12); ctx.quadraticCurveTo(x, hy - hw * .62, x + hw * .56, hy - hw * .12); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(hx - hw * .56, hy - hw * .1); ctx.quadraticCurveTo(hx, hy - hw * .6, hx + hw * .56, hy - hw * .1); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = col;
-    ctx.beginPath(); ctx.moveTo(x - hw * .5, hy - hw * .16); ctx.lineTo(x - hw * .82, hy - hw * .62); ctx.lineTo(x - hw * .34, hy - hw * .26); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(x + hw * .5, hy - hw * .16); ctx.lineTo(x + hw * .82, hy - hw * .62); ctx.lineTo(x + hw * .34, hy - hw * .26); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(hx - hw * .5, hy - hw * .16); ctx.lineTo(hx - hw * .82, hy - hw * .62); ctx.lineTo(hx - hw * .34, hy - hw * .26); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(hx + hw * .5, hy - hw * .16); ctx.lineTo(hx + hw * .82, hy - hw * .62); ctx.lineTo(hx + hw * .34, hy - hw * .26); ctx.closePath(); ctx.fill();
   } else if (c.skin === 2) {
-    ctx.fillStyle = rgba(heroAura(c), .26);
-    ctx.beginPath(); ctx.moveTo(x - hw * .55, hy - hw * .3);
-    ctx.quadraticCurveTo(x - hw * .72, hy + hw * 1.4, x - hw * .18, hy + hw * 1.7);
-    ctx.lineTo(x + hw * .18, hy + hw * 1.7);
-    ctx.quadraticCurveTo(x + hw * .72, hy + hw * 1.4, x + hw * .55, hy - hw * .3);
+    /* v2.1 veil — symmetric hood falling from the crown to the shoulders,
+       centred on the measured head anchor so it never covers one cheek */
+    const veil = ctx.createLinearGradient(hx, hy - hw * .5, hx, hy + hw * 1.7);
+    veil.addColorStop(0, rgba(heroAura(c), .42));
+    veil.addColorStop(.55, rgba(heroAura(c), .22));
+    veil.addColorStop(1, rgba(heroAura(c), .04));
+    ctx.fillStyle = veil;
+    ctx.beginPath();
+    ctx.moveTo(hx, hy - hw * .52);
+    ctx.quadraticCurveTo(hx + hw * .62, hy - hw * .30, hx + hw * .58, hy + hw * .35);
+    ctx.quadraticCurveTo(hx + hw * .52, hy + hw * 1.35, hx + hw * .22, hy + hw * 1.62);
+    ctx.lineTo(hx - hw * .22, hy + hw * 1.62);
+    ctx.quadraticCurveTo(hx - hw * .52, hy + hw * 1.35, hx - hw * .58, hy + hw * .35);
+    ctx.quadraticCurveTo(hx - hw * .62, hy - hw * .30, hx, hy - hw * .52);
     ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = rgba(heroAura(c), .85); ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.strokeStyle = rgba(heroAura(c), .85); ctx.lineWidth = 1.1; ctx.stroke();
+    if (b) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .35;
+      ctx.strokeStyle = rgba(heroAura(c), .5); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(hx - hw * .3, hy + hw * .2); ctx.quadraticCurveTo(hx, hy + hw * .9, hx + hw * .3, hy + hw * .2); ctx.stroke();
+      ctx.restore();
+    }
   }
   ctx.restore();
 }
@@ -852,7 +911,7 @@ function drawDeskMap() {
 
   panel(ctx, 992, 82, 266, 120, { r: 10 });
   txt(ctx, t('map.hint'), 1010, 110, { size: TY.body, color: 'rgba(205,232,255,0.9)', align: 'left', letter: ls(.8) });
-  txt(ctx, t('map.node.boss') + ' · WAVE 10', 1010, 136, { size: 13, color: PAL.gold, align: 'left', letter: ls(.6) });
+  txt(ctx, t('map.node.boss') + ' · WAVE ' + LAST_NODE, 1010, 136, { size: 13, color: PAL.gold, align: 'left', letter: ls(.6) });
   txt(ctx, t('brand.ver'), 1010, 178, { size: 12, color: 'rgba(150,190,225,0.6)', align: 'left', letter: 1 });
 
   MAP_EDGES.forEach(([a, b]) => {
@@ -873,7 +932,7 @@ function drawDeskMap() {
     const cur = n.id === S.node;
     const col = NODE_COL[n.type];
     const hov = hovered('node' + n.id);
-    const R = n.id === 10 ? 36 : 29;
+    const R = n.id === BOSS_NODE ? 36 : 29;
     ctx.save();
     if (can) { ctx.globalCompositeOperation = 'lighter'; glowDisc(ctx, n.x, n.y, R * 2.6 + Math.sin(T * 2) * 6, col, .28); }
     ctx.restore();
@@ -892,7 +951,7 @@ function drawDeskMap() {
       size: TY.micro, color: cur ? '#fff3d4' : can ? col : 'rgba(160,195,225,0.55)',
       align: 'center', letter: ls(1)
     });
-    if (visited && !cur) txt(ctx, '✓', n.x - R + 6, n.y - R + 6, { size: 13, color: PAL.gold, align: 'center' });
+    if (visited && !cur) txt(ctx, '*', n.x - R + 6, n.y - R + 6, { size: 13, color: PAL.gold, align: 'center' });
     if (can) hot('node' + n.id, n.x - R - 6, n.y - R - 6, R * 2 + 12, R * 2 + 12, () => travel(n.id));
   });
 
@@ -902,7 +961,7 @@ function drawDeskMap() {
     if (!S.abandonArm) { S.abandonArm = true; sfx('deny', .4); }
     else { endRun(false); }
   });
-  uFooter([['CLICK', t('map.hint')]], 'WAVE ' + S.node + ' / 10');
+  uFooter([['CLICK', t('map.hint')]], 'WAVE ' + S.node + ' / ' + LAST_NODE);
 }
 
 /* ------------------------------------------------------------ shop */
@@ -1063,14 +1122,16 @@ function drawDeskOptions() {
   hairline(ctx, 60, 258, 560);
 
   uSlider('crt', 60, 282, 380, OPT.crt, t('options.crt'), PAL.cyan);
-  uToggle('shake', 468, 274, t('options.shake'), OPT.shake, v => { OPT.shake = v; });
   uSlider('bgm', 60, 340, 380, OPT.bgm, t('options.bgm'), PAL.gold);
   uSlider('sfx', 60, 398, 380, OPT.sfx, t('options.sfx'), PAL.mag);
-  if (HAPTIC_OK) uToggle('haptic', 468, 390, t('options.haptic'), OPT.haptic, v => { OPT.haptic = v; if (v) vibrate(20); });
-  else txt(ctx, t('options.haptic.off'), 468, 410, { size: 12, color: 'rgba(160,200,235,0.55)', align: 'left', letter: .2 });
+  /* v2.1 — toggles moved inside the left panel (the preview panel used to be
+     painted over them, leaving two empty switches) */
+  uToggle('shake', 60, 438, 240, t('options.shake'), OPT.shake, v => { OPT.shake = v; });
+  if (HAPTIC_OK) uToggle('haptic', 320, 438, 240, t('options.haptic'), OPT.haptic, v => { OPT.haptic = v; if (v) vibrate(20); });
+  else txt(ctx, t('options.haptic.off'), 320, 458, { size: 12, color: 'rgba(160,200,235,0.55)', align: 'left', letter: .2 });
 
-  btn('erase', 60, 470, 260, 42, t('options.erase'), { size: 13, letter: ls(1), onClick: () => { clearRun(); SHOPMSG = { text: t('options.erased'), t: 0 }; sfx('deny', .6); } });
-  if (SHOPMSG) txt(ctx, SHOPMSG.text, 336, 492, { size: 12, color: PAL.goldHi, align: 'left', letter: .4 });
+  btn('erase', 60, 488, 260, 42, t('options.erase'), { size: 13, letter: ls(1), onClick: () => { clearRun(); SHOPMSG = { text: t('options.erased'), t: 0 }; sfx('deny', .6); } });
+  if (SHOPMSG) txt(ctx, SHOPMSG.text, 336, 510, { size: 12, color: PAL.goldHi, align: 'left', letter: .4 });
   btn('optBack', 60, 548, 240, 50, t('options.back'), { primary: true, size: 14, letter: ls(2.4), onClick: () => { SCR = OPT_BACK === 'battle' ? 'battle' : OPT_BACK === 'runmap' ? 'map' : 'title'; if (SCR === 'battle' && S) S.paused = true; } });
 
   panel(ctx, 664, 146, 576, 490, { r: 12, stroke: 'rgba(255,205,120,0.3)' });
@@ -1102,21 +1163,24 @@ function drawDeskOptions() {
   txt(ctx, 'OFL: Cinzel · Rajdhani · Noto Sans', 684, 600, { size: 12, color: 'rgba(150,190,225,0.55)', align: 'left', letter: .2 });
   uFooter([['ESC', t('common.back')]], t('brand.ver'));
 }
-function uSlider(id, x, y, w, val, label, color) {
-  txt(ctx, label, x, y, { size: 13, color: 'rgba(210,235,255,0.92)', align: 'left', letter: ls(1) });
-  txt(ctx, Math.round(val * 100) + '%', x + w, y, { size: 13, color: color || '#ffe6a8', align: 'right' });
-  const ty = y + 12;
+function uSlider(id, x, y, w, val, label, color, fs) {
+  fs = fs || 13;
+  txt(ctx, label, x, y, { size: fs, color: 'rgba(210,235,255,0.92)', align: 'left', letter: ls(1) });
+  txt(ctx, Math.round(val * 100) + '%', x + w, y, { size: fs, color: color || '#ffe6a8', align: 'right' });
+  const th = Math.max(6, fs * 0.5);
+  const ty = y + fs * 0.95;
   ctx.save();
-  rrPath(ctx, x, ty, w, 8, 4); ctx.fillStyle = 'rgba(8,16,28,0.95)'; ctx.fill();
-  rrPath(ctx, x, ty, w * val, 8, 4);
+  rrPath(ctx, x, ty, w, th, th / 2); ctx.fillStyle = 'rgba(8,16,28,0.95)'; ctx.fill();
+  rrPath(ctx, x, ty, w * val, th, th / 2);
   ctx.fillStyle = hGrad(ctx, x, 0, w, 0, [[0, rgba(color, .55)], [1, color]]);
   ctx.shadowColor = color; ctx.shadowBlur = 10; ctx.fill();
   ctx.restore();
   const hx = x + w * val;
+  const kr = Math.max(7, fs * 0.62);
   ctx.save();
   ctx.fillStyle = '#0b1220'; ctx.strokeStyle = color; ctx.lineWidth = 1.8;
   ctx.shadowColor = color; ctx.shadowBlur = 12;
-  ctx.beginPath(); ctx.arc(hx, ty + 4, 8, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(hx, ty + th / 2, kr, 0, TAU); ctx.fill(); ctx.stroke();
   ctx.restore();
   const set = (px) => {
     const v = clamp((px - x) / w, 0, 1);
@@ -1125,18 +1189,23 @@ function uSlider(id, x, y, w, val, label, color) {
     if (id === 'sfx' || id === 'psfx') OPT.sfx = v;
     saveOpts();
   };
-  hot(id, x, ty - 12, w, 30, () => { }, { slider: set });
+  const hotH = Math.max(fs * 2.4, 44 / PXS);
+  hot(id, x, ty + th / 2 - hotH / 2, w, hotH, () => { }, { slider: set });
 }
-function uToggle(id, x, y, label, val, set) {
-  txt(ctx, label, x, y + 20, { size: 13, color: 'rgba(210,235,255,0.92)', align: 'left', letter: ls(.8) });
-  const sw = 62, sh = 30, sx = x + 220;
-  ctx.save(); rrPath(ctx, sx, y, sw, sh, 15);
+function uToggle(id, x, y, w, label, val, set, fs) {
+  fs = fs || 13;
+  txt(ctx, label, x, y + fs * 0.6, { size: fs, color: 'rgba(210,235,255,0.92)', align: 'left', letter: ls(.8) });
+  const sw = Math.max(62, fs * 4.6), sh = Math.max(28, fs * 2.2);
+  const sx = x + w - sw, sy = y - (sh - fs * 1.6) / 2;
+  ctx.save(); rrPath(ctx, sx, sy, sw, sh, sh / 2);
   ctx.fillStyle = val ? 'rgba(20,70,58,0.92)' : 'rgba(12,20,32,0.95)'; ctx.fill();
   ctx.strokeStyle = val ? 'rgba(70,235,170,0.8)' : 'rgba(90,140,190,0.4)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+  const kr = sh * 0.34;
   ctx.save(); ctx.fillStyle = val ? '#c9ffe4' : 'rgba(160,195,225,0.75)';
   ctx.shadowColor = val ? PAL.em : 'transparent'; ctx.shadowBlur = val ? 10 : 0;
-  ctx.beginPath(); ctx.arc(sx + (val ? 46 : 16), y + sh / 2, 10, 0, TAU); ctx.fill(); ctx.restore();
-  hot(id, sx, y, sw, sh, () => { set(!val); saveOpts(); sfx('click', .6); });
+  ctx.beginPath(); ctx.arc(val ? sx + sw - sh / 2 : sx + sh / 2, sy + sh / 2, kr, 0, TAU); ctx.fill(); ctx.restore();
+  const hotH = Math.max(sh, 44 / PXS);
+  hot(id, sx - 6, sy + sh / 2 - hotH / 2, sw + 12, hotH, () => { set(!val); saveOpts(); sfx('click', .6); });
 }
 
 /* ------------------------------------------------------------ end */

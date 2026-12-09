@@ -328,7 +328,7 @@ function header(ctx, o = {}) {
 
   // right cluster
   let x = W - 26;
-  txt(ctx, '≡', x, 26, { size: 19, color: 'rgba(150,205,245,0.6)', align: 'right' });
+  txt(ctx, '=', x, 26, { size: 19, color: 'rgba(150,205,245,0.6)', align: 'right' });
   x -= 34;
   if (o.gems !== undefined) {
     txt(ctx, String(o.gems), x, 27, { size: 15, color: '#d6c6ff', align: 'right', weight: 700 });

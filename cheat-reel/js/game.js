@@ -25,12 +25,13 @@ const FONT_STACK = {
   ja: 'Rajdhani, NotoJP, sans-serif',
   zh: 'Rajdhani, NotoSC, sans-serif'
 };
-function applyLang(lang) {
+function applyLang(lang, transient) {
   LANG = I18N[lang] ? lang : 'en';
   UIFONT = FONT_STACK[LANG];
   document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : LANG;
-  OPT.lang = LANG;
-  saveOpts();
+  /* v2.1 — a ?lang= share link is session-only: it must not pin the stored
+     language, so a later plain /cheat-reel/ visit falls back to the browser. */
+  if (!transient) { OPT.lang = LANG; saveOpts(); }
 }
 function ls(n) { return LANG === 'en' ? n : n * 0.5; }
 
@@ -63,10 +64,10 @@ const SKINS = [
 ];
 
 const CREW_DEF = [
-  { id: 'knight', key: 'indie_knight', name: 'VAULT-BOUND', role: 'armory.role.knight', tag: 'SHIELD OF THE HOUSE', atk: 34, crit: 0.06, face: [.24, .70, .02, .34], head: { y: .885, w: .130 } },
-  { id: 'jester', key: 'indie_ranger', name: 'RIGGED JESTER', role: 'armory.role.jester', tag: 'CROSSBOW OF CHANCE', atk: 30, crit: 0.13, face: [.22, .62, .15, .46], head: { y: .870, w: .105 } },
-  { id: 'oracle', key: 'indie_arcanist', name: 'CRT ORACLE', role: 'armory.role.oracle', tag: 'SIGNAL FROM THE REELS', atk: 28, crit: 0.05, face: [.24, .68, .04, .34], head: { y: .900, w: .135 } },
-  { id: 'velvet', key: 'velvet', name: 'VELVET', role: 'armory.role.velvet', tag: 'THE HOUSE ALWAYS COLLECTS', atk: 22, crit: 0.08, face: [.12, .52, .02, .30], house: true, head: { y: .895, w: .100 } }
+  { id: 'knight', key: 'indie_knight', name: 'VAULT-BOUND', role: 'armory.role.knight', tag: 'SHIELD OF THE HOUSE', atk: 34, crit: 0.06, face: [.25, .69, .02, .32], head: { y: .905, w: .150, cx: -.050 } },
+  { id: 'jester', key: 'indie_ranger', name: 'RIGGED JESTER', role: 'armory.role.jester', tag: 'CROSSBOW OF CHANCE', atk: 30, crit: 0.13, face: [.47, .80, .03, .37], head: { y: .865, w: .110, cx: .085 } },
+  { id: 'oracle', key: 'indie_arcanist', name: 'CRT ORACLE', role: 'armory.role.oracle', tag: 'SIGNAL FROM THE REELS', atk: 28, crit: 0.05, face: [.33, .61, .01, .30], head: { y: .865, w: .150, cx: -.020 } },
+  { id: 'velvet', key: 'velvet', name: 'VELVET', role: 'armory.role.velvet', tag: 'THE HOUSE ALWAYS COLLECTS', atk: 22, crit: 0.08, face: [.26, .60, .01, .32], house: true, head: { y: .905, w: .105, cx: -.045 } }
 ];
 const DEF = Object.fromEntries(CREW_DEF.map(h => [h.id, h]));
 
@@ -85,7 +86,7 @@ function loadStored() {
     : qp === 'jp' || qp.startsWith('ja') ? 'ja'
     : qp.startsWith('zh') ? 'zh'
     : qp.startsWith('en') ? 'en' : null;
-  if (qLang && I18N[qLang]) { applyLang(qLang); return; }
+  if (qLang && I18N[qLang]) { applyLang(qLang, true); return; }
   if (!localStorage.getItem(OPT_KEY)) {
     const n = (navigator.language || 'en').toLowerCase();
     OPT.lang = n.startsWith('ko') ? 'ko' : n.startsWith('ja') ? 'ja' : n.startsWith('zh') ? 'zh' : 'en';
@@ -95,26 +96,51 @@ function loadStored() {
 function saveOpts() { try { localStorage.setItem(OPT_KEY, JSON.stringify(OPT)); } catch (e) { } }
 function saveCrew() { try { localStorage.setItem(CREW_KEY, JSON.stringify(CREW)); } catch (e) { } }
 
+/* v2.1 — every equipped option is accounted for.  A character's own aura and
+   headgear feed the squad totals; the house slot contributes its gold edge and
+   the support half of her gear.  Nothing is silently ignored. */
+function charStats(c) {
+  const d = DEF[c.id], a = AURAS[c.aura] || AURAS[0], s = SKINS[c.skin] || SKINS[0];
+  const house = !!d.house;
+  return {
+    house,
+    atk: house ? 0 : d.atk * (1 + (s.atk || 0)),
+    crit: (house ? 0 : d.crit) + (a.crit || 0) + (s.crit || 0),
+    hp: (s.hp || 0),
+    gold: house ? 0.10 + (a.gold || 0) : 0,
+    rerolls: (s.reroll || 0),
+    skinAtk: (s.atk || 0),
+    auraGold: (a.gold || 0),
+    combo: (a.combo || 0)
+  };
+}
+/* true when the aura only pays out on the house slot (a gold aura on a
+   fighting member would be a silent no-op, so the armory refuses it) */
+function auraValid(c, idx) {
+  const a = AURAS[idx] || AURAS[0];
+  return DEF[c.id].house ? true : !(a.gold > 0);
+}
 function crewStats() {
-  let atk = 0, crit = 0, hpMul = 1, gold = 1, rerolls = 1;
+  let atk = 0, crit = 0, hpMul = 1, gold = 1, rerolls = 1, combo = 0;
   const act = CREW.filter(c => !DEF[c.id].house);
   act.forEach(c => {
-    const h = DEF[c.id], a = AURAS[c.aura] || AURAS[0], s = SKINS[c.skin] || SKINS[0];
-    atk += h.atk * (1 + (s.atk || 0));
-    crit += h.crit + (a.crit || 0) + (s.crit || 0);
-    hpMul += (s.hp || 0);
-    rerolls += (s.reroll || 0);
+    const s = charStats(c);
+    atk += s.atk; crit += s.crit; hpMul += s.hp; rerolls += s.rerolls; combo += s.combo;
   });
   const v = CREW.find(c => DEF[c.id].house) || CREW[3];
-  const va = AURAS[v.aura] || AURAS[0], vs = SKINS[v.skin] || SKINS[0];
-  gold += 0.10 + (va.gold || 0) + (vs.gold || 0);
+  const vs = charStats(v);
+  atk *= (1 + vs.skinAtk);
+  crit = crit / 3 + vs.crit;
+  hpMul += vs.hp;
+  gold += vs.gold;
+  rerolls += vs.rerolls;
   return {
     dmgMul: atk / (34 + 30 + 28),
-    crit: clamp(crit / 3, 0.02, 0.55),
+    crit: clamp(crit, 0.02, 0.55),
     maxHp: Math.round(100 * hpMul),
     goldMul: gold,
     rerolls: rerolls,
-    comboDmg: (AURAS[CREW[0].aura] || {}).combo || 0
+    comboDmg: combo
   };
 }
 function heroColor(c) {
@@ -193,6 +219,8 @@ function coinBurst(x, y, n, spread) {
 /* ------------------------------------------------------------------ run data */
 const SYM_KEYS = ['sword', 'shield', 'star', 'goblet', 'bolt', 'dice', 'chip', 'seven'];
 const SYM_POWER = { sword: 1.25, shield: 0.8, star: 0.95, goblet: 1.15, bolt: 1.1, dice: 1.0, chip: 0.85, seven: 1.9 };
+/* v2.1 — symbol → squad owner (phone relay cut-in / slash cut-in) */
+const CUTIN_OWNER = { shield: 0, goblet: 0, sword: 1, dice: 1, seven: 1, bolt: 2, star: 2, chip: 2 };
 
 /* v2.0 cross-cheat hands — three symbols present on the grid this spin */
 const HANDS = [
@@ -228,19 +256,27 @@ const ENEMY_DEF = {
   warden: { key: 'boss_warden', name: 'enemy.warden', role: 'role.boss', h: 300, boss: true }
 };
 
+/* v2.1 map — every route from START to BOSS crosses at least four combat
+   nodes, no route ever places two shops back to back, and each branch keeps a
+   shop / altar choice.  Layered DAG: 1 → (2|3) → 4 → (5 shop|6 elite) →
+   7 → (8 shop|9 altar) → 10 → 11 boss. */
+const BOSS_NODE = 11;
+const LAST_NODE = 11;
 const MAP_NODES = [
-  { id: 1, type: 'start', x: 640, y: 592 },
-  { id: 2, type: 'battle', x: 452, y: 496 },
-  { id: 3, type: 'battle', x: 828, y: 496 },
-  { id: 4, type: 'shop', x: 296, y: 394 },
-  { id: 5, type: 'altar', x: 640, y: 394 },
-  { id: 6, type: 'elite', x: 984, y: 394 },
-  { id: 7, type: 'shop', x: 452, y: 290 },
-  { id: 8, type: 'elite', x: 828, y: 290 },
-  { id: 9, type: 'altar', x: 640, y: 186 },
-  { id: 10, type: 'boss', x: 640, y: 92 }
+  { id: 1, type: 'start', x: 640, y: 612 },
+  { id: 2, type: 'battle', x: 452, y: 534 },
+  { id: 3, type: 'battle', x: 828, y: 534 },
+  { id: 4, type: 'battle', x: 640, y: 462 },
+  { id: 5, type: 'shop', x: 452, y: 388 },
+  { id: 6, type: 'elite', x: 828, y: 388 },
+  { id: 7, type: 'battle', x: 640, y: 312 },
+  { id: 8, type: 'shop', x: 452, y: 238 },
+  { id: 9, type: 'altar', x: 828, y: 238 },
+  { id: 10, type: 'battle', x: 640, y: 164 },
+  { id: 11, type: 'boss', x: 640, y: 86 }
 ];
-const MAP_EDGES = [[1, 2], [1, 3], [2, 4], [2, 5], [3, 5], [3, 6], [4, 7], [5, 7], [5, 8], [6, 8], [7, 9], [8, 9], [9, 10]];
+const MAP_EDGES = [[1, 2], [1, 3], [2, 4], [3, 4], [4, 5], [4, 6], [5, 7], [6, 7], [7, 8], [7, 9], [8, 10], [9, 10], [10, 11]];
+const COMBAT_TYPES = ['battle', 'elite', 'boss'];
 const NODE_SYM = { start: 'chip', battle: 'sword', elite: 'bolt', shop: 'goblet', altar: 'star', boss: 'seven' };
 const NODE_COL = { start: PAL.em, battle: PAL.cyan, elite: PAL.mag, shop: PAL.gold, altar: PAL.violet, boss: PAL.gold };
 const NODE_LABEL = { battle: 'map.node.battle', elite: 'map.node.elite', shop: 'map.node.shop', altar: 'map.node.altar', boss: 'map.node.boss', start: 'map.start' };
@@ -255,9 +291,6 @@ const CARD_DEFS = [
 let S = null;
 let SAVE = null;
 
-function defaultSquad() {
-  return CREW.filter(c => !DEF[c.id].house).map(c => ({ id: c.id }));
-}
 function newRun() {
   const st = crewStats();
   S = {
@@ -273,7 +306,7 @@ function newRun() {
     log: [], lastMatch: null, bossIntro: 0, shake: 0, flash: 0, hitstop: 0,
     floats: [], fx: [], resultT: 0, result: null,
     onboarded777: false, hintPulse: 0, tscale: 1, tscaleT: 1, slow: null, aimT: 0, aimLock: false,
-    vibT: 0
+    vibT: 0, battlesFought: 0, shopSel: -1, shopPreview: null
   };
   S.preview = rollPreview();
   S.reels = rollGrid(S.preview);
@@ -322,10 +355,13 @@ function pickSym(avoid) {
   return s;
 }
 function rollPreview() {
-  // v2.0 first-minute rig: 3rd spin of wave 1 is pre-set for a 777 demo
-  if (S && S.battle && S.node === 2 && !S.onboarded777 && S.battle.spinCount === 2 && S.battle.kind === 'battle') {
+  // v2.1: the 777 demo is bound to the FIRST battle of the run, whichever
+  // branch the player took (node 2 or node 3) — 3rd spin is pre-set.
+  if (S && S.battle && S.battlesFought === 1 && !S.onboarded777 && S.battle.spinCount === 2 && S.battle.kind === 'battle') {
     return ['seven', 'seven', 'chip'];
   }
+  // a fresh preview re-rolls the boss P1 masked cell
+  if (S && S.battle && S.battle.bossFx) S.battle.bossFx.maskCell = undefined;
   const r = Math.random();
   if (r < 0.06) { const s = pickSym(); return [s, s, s]; }
   if (r < 0.44) {
@@ -361,6 +397,14 @@ function startSpin() {
     stops: [0.42 * speed, 0.56 * speed, 0.70 * speed], stopped: [false, false, false]
   };
   b.pending = rollGrid(S.preview);
+  /* v2.1 — the guaranteed 777 needs one nudge, so if the player already spent
+     every token in the first two spins, hand a bonus token on the setup spin. */
+  if (isTutorialPreview(S.preview) && S.nudges < 1) {
+    S.nudges = 1;
+    logLine(t('battle.bonustoken'), PAL.goldHi);
+    addFloat(W / 2, MODE === 'phone' ? 170 : 420, t('hud.rig.ready'), { col: PAL.goldHi, size: MODE === 'phone' ? 20 : 16, life: 1.6 });
+    sfx('charge', 0.8);
+  }
   // scrolling strip per column: random filler that lands on the final symbols
   b.spinStrip = [0, 1, 2].map(c => {
     const strip = [];
@@ -495,7 +539,12 @@ function evaluateGrid(viaNudge) {
       : t('battle.pair', { sym: symLabel(sym) });
     logLine(label + '  +' + gold + 'g', SYM[sym].color);
     if (tier === 'triple' && sym === 'seven') S.onboarded777 = true;
-    if (nudge) {
+    // v2.1 phone relay cut-in: the symbol's owner leans in with one line
+    b.cutin = { idx: CUTIN_OWNER[sym] === undefined ? 0 : CUTIN_OWNER[sym], t: 0, dur: 0.35, sym };
+    // v2.1 full-screen diagonal slash on the 777 jackpot / a nudge reversal
+    const jackpot = tier === 'triple' && sym === 'seven';
+    if (jackpot || (nudge && createdTriple)) {
+      b.cutinFull = { t: 0, dur: 0.4, idx: CUTIN_OWNER[sym] === undefined ? 0 : CUTIN_OWNER[sym], key: jackpot ? 'cutin.jackpot' : 'cutin.reversal', sym };
     }
     attackWith(sym, tier);
     if (b.hand && b.hand.retrigger && !b.over) attackWith(sym, tier, true);
@@ -503,6 +552,10 @@ function evaluateGrid(viaNudge) {
   lines.cols.forEach((L) => {
     if (S.battle.over) return;
     S.statsLine.matches++;
+    b.cutin = { idx: CUTIN_OWNER[L.sym] === undefined ? 0 : CUTIN_OWNER[L.sym], t: 0, dur: 0.35, sym: L.sym };
+    if (L.sym === 'seven' || (nudge && createdTriple)) {
+      b.cutinFull = { t: 0, dur: 0.4, idx: CUTIN_OWNER[L.sym] === undefined ? 0 : CUTIN_OWNER[L.sym], key: L.sym === 'seven' ? 'cutin.jackpot' : 'cutin.reversal', sym: L.sym };
+    }
     attackWith(L.sym, 'column');
     if (b.hand && b.hand.retrigger && !S.battle.over) attackWith(L.sym, 'column', true);
     logLine(t('battle.column', { sym: symLabel(L.sym) }), SYM[L.sym].color);
@@ -538,7 +591,7 @@ function chipFire() {
     const tg = targets[0];
     tg.hp -= dmg; tg.flash = 1; tg.hit = 0.3;
     S.battle.dmgDealt += dmg;
-    addFloat(tg.x + (Math.random() * 16 - 8), (tg.plateY !== undefined ? tg.plateY : tg.y - tg.h - 40) - 22, fmt(dmg), { col: PAL.steel, size: 20 });
+    addFloat(clamp(tg.x + (Math.random() * 16 - 8), 66, MODE === 'phone' ? W - 66 : 776), (tg.plateY !== undefined ? tg.plateY : tg.y - tg.h - 40) - 22, fmt(dmg), { col: PAL.steel, size: 20 });
     addFx({ k: 'hitfx', x: tg.x, y: tg.y - tg.h * .6, t: 0, life: .24, col: SYM.chip.color, small: true });
     sfx('match', 0.35);
     logLine(t('battle.chipfire', { n: dmg }), 'rgba(180,220,250,0.8)');
@@ -588,50 +641,102 @@ function rerollPreview() {
 
 /* ------------------------------------------------------------------ combat */
 function aliveEnemies() { return S.battle.enemies.filter(e => e.alive); }
-function enemyTotalHp() { return S.battle.enemies.reduce((a, e) => a + Math.max(0, e.hp), 0); }
-
 function makeEnemies(kind, wave) {
   const out = [];
-  const scale = 1 + wave * 0.06;
+  /* v2.1 — both entry battles (node 2 or node 3) share the same scale so the
+     right branch no longer opens 24% heavier than the left one. */
+  const effWave = (S && S.battlesFought === 1 && kind === 'battle') ? 2 : wave;
+  const scale = 1 + effWave * 0.06;
   if (kind === 'boss') {
-    out.push(mkEnemy('warden', 1500 + wave * 20, 0, 0, 1080));
+    out.push(mkEnemy('warden', 1500 + effWave * 20, 0, 0, 1080));
     out[0].phase = 1;
   } else if (kind === 'elite') {
     const pool = ['golem', 'jester', 'ghost'];
-    const pick = pool[wave % 3];
-    out.push(mkEnemy(pick, Math.round((300 + wave * 58) * scale), 0, 0, 1080));
-    out.push(mkEnemy(['goblin', 'shark', 'dealer'][(wave + 1) % 3], Math.round((140 + wave * 25) * scale), 1, 0, 930));
+    const pick = pool[effWave % 3];
+    out.push(mkEnemy(pick, Math.round((300 + effWave * 58) * scale), 0, 0, 1080));
+    out.push(mkEnemy(['goblin', 'shark', 'dealer'][(effWave + 1) % 3], Math.round((140 + effWave * 25) * scale), 1, 0, 930));
   } else {
     const pool = ['goblin', 'shark', 'dealer'];
     const picks = pool.slice().sort(() => Math.random() - 0.5);
     const xs = [905, 1048, 1190];
-    picks.forEach((k, i) => out.push(mkEnemy(k, Math.round((70 + wave * 20) * scale), i, i, xs[i])));
+    picks.forEach((k, i) => out.push(mkEnemy(k, Math.round((70 + effWave * 20) * scale), i, i, xs[i])));
   }
   return out;
+}
+/* v2.1 — one source of truth for the phone portrait layout.  Bands are
+   measured in CSS px (what the thumb actually gets) and converted with P().
+   Bottom stack is fixed; the enemy stage takes what is left after the ally
+   portrait bar and the cabinet, so the boss HP plate can never reach the
+   portraits on short viewports (address-bar 700~740 px). */
+function phoneBands() {
+  const P = (n) => n / PXS;
+  const cssH = H * PXS;
+  const ctrlH = Math.round(clamp(cssH * 0.118, 100, 150));
+  const ctrlY = cssH - 14 - ctrlH;
+  const nextH = Math.round(clamp(cssH * 0.084, 58, 110));
+  const nextY = ctrlY - 11 - nextH;
+  const rigH = 30;
+  const rigY = nextY - rigH;
+  const cabBottom = rigY - 6;
+  const hudH = 84;
+  const allyH = Math.round(clamp(cssH * 0.100, 74, 96));
+  let allyY = Math.max(hudH + 132, Math.round(cssH * 0.30));
+  let cabY = allyY + allyH + 8;
+  const minCab = 150;
+  if (cabBottom - cabY < minCab) {
+    cabY = Math.max(hudH + 108, cabBottom - minCab);
+    allyY = cabY - 8 - allyH;
+  }
+  const cabH = Math.max(120, cabBottom - cabY);
+  return {
+    P, cssH, ctrlH, ctrlY, nextH, nextY, rigH, rigY, cabBottom, hudH,
+    allyH, allyY, cabY, cabH, stageTop: hudH + 10, stageBottom: allyY - 6
+  };
 }
 /* place enemies + nameplates for the active layout (desktop / phone) */
 function layoutEnemies() {
   const b = S && S.battle;
   if (!b) return;
-  const ph = MODE === 'phone';
+  if (MODE === 'phone') {
+    const B = phoneBands(), P = B.P;
+    const floor = B.stageBottom, top = B.stageTop;
+    const stageH = floor - top;
+    b.enemies.forEach((e, i) => {
+      if (e.boss) {
+        e.x = W / 2;
+        e.y = P(floor);
+        e.h = P(Math.max(58, floor - top - 50));
+        e.plateY = P(top);
+      } else {
+        const maxH = Math.max(40, floor - top - 46);
+        const hc = b.kind === 'elite' ? (i ? Math.min(96, maxH * 0.72) : Math.min(150, maxH)) : Math.min(110, maxH);
+        const xs = b.kind === 'elite' ? [W * 0.30, W * 0.70] : [W * 0.18, W * 0.50, W * 0.82];
+        e.x = xs[i] === undefined ? xs[xs.length - 1] : xs[i];
+        e.y = P(floor);
+        e.h = P(hc);
+        e.plateY = P(floor - hc - 46);
+      }
+    });
+    return;
+  }
   const cabY = Math.round(H * 0.395);
-  const floor = ph ? cabY - 30 : 690;
+  const floor = 690;
   b.enemies.forEach((e, i) => {
     if (e.boss) {
-      e.x = ph ? W / 2 : 1046;
+      e.x = 1046;
       e.y = floor;
-      e.h = ph ? Math.min(250, Math.round(H * 0.16)) : 236;
+      e.h = 236;
     } else if (b.kind === 'elite') {
-      e.x = ph ? (i ? W * 0.68 : W * 0.30) : (i ? 950 : 1105);
+      e.x = i ? 950 : 1105;
       e.y = floor;
-      e.h = i ? (ph ? Math.round(H * 0.115) : 176) : (ph ? Math.round(H * 0.15) : 214);
+      e.h = i ? 176 : 214;
     } else {
-      const xs = ph ? [W * 0.20, W * 0.50, W * 0.80] : [880, 1012, 1144];
+      const xs = [880, 1012, 1144];
       e.x = xs[i] === undefined ? xs[2] : xs[i];
       e.y = floor;
-      e.h = ph ? Math.round(H * 0.115) : 168;
+      e.h = 168;
     }
-    e.plateY = e.y - e.h - (ph ? 92 : 76);
+    e.plateY = e.y - e.h - 76;
   });
 }
 function mkEnemy(id, hp, slot, idx, x) {
@@ -646,12 +751,14 @@ function mkEnemy(id, hp, slot, idx, x) {
 }
 function startBattle(kind) {
   const st = S.stats;
+  S.battlesFought = (S.battlesFought || 0) + 1;
   S.battle = {
     kind, enemies: makeEnemies(kind, S.node), spin: { active: false, t: 0, dur: 1, stops: [0, 0, 0], stopped: [true, true, true] },
     over: false, clearT: 0, clearDone: false, defeatT: 0,
     spinCount: 0, safeUsed: false, last: null, matchCells: [], matchOn: 0, nudgeLock: 0,
     heroPose: [0, 0, 0], log: [], dmgDealt: 0, dmgTaken: 0,
-    nudgeAnim: null, bossFx: null, hand: null, hitT: 0
+    nudgeAnim: null, bossFx: null, hand: null, hitT: 0,
+    cutin: null, cutinFull: null, firstBattle: S.battlesFought === 1
   };
   layoutEnemies();
   S.hp = Math.min(S.maxhp, Math.max(S.hp, 1));
@@ -660,12 +767,23 @@ function startBattle(kind) {
   if (S.relics.indexOf('item_thunder_battery') >= 0) addRig(30);
   S.rig = clamp(S.rig, 0, 100);
   S.combo = 0;
+  /* v2.1 — the boss P1 "1 cell masked" rule is live from the very first spin
+     (v2.0 built bossFx only when the phase number went up, i.e. from P2). */
+  if (kind === 'boss') S.battle.bossFx = { mask: true, nudgeInvert: false, seizeSym: null };
   S.preview = rollPreview();
   S.reels = rollGrid(S.preview);
   S.floats = []; S.fx = [];
   SCR = 'battle';
   S.screen = 'battle';
   S.bossIntro = kind === 'boss' ? 2.4 : 0;
+  // v2.1 — the longer map adds two fights; the boss entrance heals the squad
+  if (kind === 'boss') {
+    const regen = Math.min(S.maxhp - S.hp, 25);
+    if (regen > 0) {
+      S.hp += regen;
+      logLine(t('battle.bossentry', { n: regen }), PAL.em);
+    }
+  }
   logLine('WAVE ' + S.node + ' — ' + (kind === 'boss' ? t('enemy.warden') : kind === 'elite' ? t('role.elite') : t('map.node.battle')), PAL.goldHi);
   if (kind === 'boss') { sfx('boss', 1); shake(14); flash(0.5); }
   else sfx('charge', 0.35);
@@ -698,7 +816,10 @@ function attackWith(sym, tier, retrig) {
     b.dmgDealt += dmg;
     // damage lane: above the nameplate, never on the HP bar / DOWN label
     const fy = (target.plateY === undefined ? target.y - target.h - 34 : target.plateY) - 20 - Math.random() * 8;
-    addFloat(target.x + (Math.random() * 26 - 13), fy, fmt(dmg), {
+    /* v2.1 — keep big CRIT numbers inside the arena so they never slide under
+       the right-hand card column (desktop) / off-screen (phone). */
+    const fx = clamp(target.x + (Math.random() * 26 - 13), 66, MODE === 'phone' ? W - 66 : 776);
+    addFloat(fx, fy, fmt(dmg), {
       col: crit ? PAL.goldHi : SYM[sym].color, crit, size: crit ? 34 : 26,
       label: crit ? t('hud.critlabel') : null
     });
@@ -810,7 +931,7 @@ function winWave() {
   b.clearDone = true;
   const reward = Math.round((80 + S.node * 26) * S.stats.goldMul * (1 + S.syn.gilded * 0.25));
   S.gold += reward;
-  const heal = b.kind === 'boss' ? 0 : (S.node === 2 ? 20 : 15);
+  const heal = b.kind === 'boss' ? 0 : 20;
   S.hp = Math.min(S.maxhp, S.hp + heal);
   S.lastReward = reward;
   S.lastHeal = heal;
@@ -844,7 +965,7 @@ function bossPhaseCheck() {
 function enemyAttack(e) {
   const b = S.battle;
   e.lunge = 0.45;
-  const dmgBase = (e.boss ? 9 + e.phase * 2 : e.elite ? 7 + S.wave * 0.45 : 4.5 + S.wave * 0.42) * (S.node === 2 ? 0.8 : 1);
+  const dmgBase = (e.boss ? 9 + e.phase * 2 : e.elite ? 7 + S.wave * 0.45 : 4.5 + S.wave * 0.42) * (S.battle.firstBattle ? 0.8 : 1);
   const dmg = Math.max(2, Math.round(dmgBase * (0.85 + Math.random() * 0.3)));
   S.hp -= dmg;
   b.dmgTaken += dmg;
@@ -901,7 +1022,8 @@ function travel(id) {
   } else if (n.type === 'shop') {
     S.shopStock = makeShopStock(4);
     S.shopRerolled = false;
-    SCR = 'shop'; S.screen = 'shop'; saveRun(); sfx('click', 0.6);
+    S.shopSel = -1;
+    S.screen = 'shop'; SCR = 'shop'; saveRun(); sfx('click', 0.6);
   } else if (n.type === 'altar') {
     S.altarCards = CARD_DEFS.map(c => c.id).sort(() => Math.random() - 0.5);
     S.altarChosen = null;
@@ -1070,31 +1192,6 @@ function btn(id, x, y, w, h, label, o) {
   if (o.onClick) hot(id, x, y, w, h, () => { sfx('click', 0.55); o.onClick(); });
   return hov;
 }
-function sliderRow(id, x, y, w, val, label, color) {
-  txt(ctx, label, x, y, { size: 9.5, color: 'rgba(205,232,255,0.92)', align: 'left', letter: ls(1.8) });
-  txt(ctx, Math.round(val * 100) + '%', x + w, y, { size: 10, color: color || '#ffe6a8', align: 'right', letter: 1 });
-  const ty = y + 16;
-  ctx.save();
-  rrPath(ctx, x, ty, w, 5, 2.5); ctx.fillStyle = 'rgba(8,16,28,0.95)'; ctx.fill();
-  rrPath(ctx, x, ty, w * val, 5, 2.5);
-  ctx.fillStyle = hGrad(ctx, x, 0, w, 0, [[0, rgba(color || PAL.cyan, .55)], [1, color || PAL.cyan]]);
-  ctx.shadowColor = color || PAL.cyan; ctx.shadowBlur = 10; ctx.fill();
-  ctx.restore();
-  ctx.save();
-  const hx = x + w * val;
-  ctx.fillStyle = '#0b1220'; ctx.strokeStyle = color || PAL.cyan; ctx.lineWidth = 1.6;
-  ctx.shadowColor = color || PAL.cyan; ctx.shadowBlur = 12;
-  ctx.beginPath(); ctx.arc(hx, ty + 2.5, 6, 0, TAU); ctx.fill(); ctx.stroke();
-  ctx.restore();
-  const set = (px) => {
-    const v = clamp((px - x) / w, 0, 1);
-    if (id === 'crt') OPT.crt = v;
-    if (id === 'bgm') { OPT.bgm = v; applyAudio(); }
-    if (id === 'sfx') { OPT.sfx = v; }
-    saveOpts();
-  };
-  hot(id, x, ty - 10, w, 26, () => { }, { slider: set });
-}
 function wrapText(str, x, y, maxW, lineH, size, o) {
   o = o || {};
   ctx.save();
@@ -1117,39 +1214,6 @@ function wrapText(str, x, y, maxW, lineH, size, o) {
 function fmt(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 
 /* ------------------------------------------------------------------ header */
-function crHeader(crumb) {
-  const g = ctx.createLinearGradient(0, 0, 0, 56);
-  g.addColorStop(0, 'rgba(3,6,13,0.97)'); g.addColorStop(.72, 'rgba(3,6,13,0.62)'); g.addColorStop(1, 'rgba(3,6,13,0)');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, 56);
-  neonText(ctx, 'CHEAT REEL', 20, 24, { font: 'Cinzel', weight: 900, size: 16, color: '#ffe8b4', glow: 'rgba(255,180,70,0.85)', blur: 12, align: 'left', letter: 1.2 });
-  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = PAL.cyan;
-  ctx.beginPath(); ctx.moveTo(148, 17); ctx.lineTo(153, 25); ctx.lineTo(148, 33); ctx.lineTo(143, 25); ctx.closePath(); ctx.fill();
-  ctx.restore();
-  if (crumb) txt(ctx, crumb, 162, 25, { size: 9, color: 'rgba(150,205,240,0.8)', align: 'left', letter: ls(2.4) });
-  const hg = hGrad(ctx, 0, 0, W, 0, [[0, 'rgba(255,205,120,0)'], [.2, 'rgba(255,205,120,0.26)'], [1, 'rgba(255,205,120,0.05)']]);
-  ctx.fillStyle = hg; ctx.fillRect(0, 51, W, 1);
-
-  if (S) {
-    // wave pill
-    pill(ctx, 812, 12, 104, 24, t('hud.wave', { n: S.wave }), PAL.cyan, { size: 8.6, letter: ls(1.2) });
-    // gold
-    coinFace(ctx, 944, 24, 8, 1);
-    txt(ctx, fmt(S.gold), 958, 25, { size: 16, color: '#ffe6a8', align: 'left', letter: .6 });
-    // hp
-    const hpv = clamp(S.hp / S.maxhp, 0, 1);
-    txt(ctx, t('hud.vitality'), 1082, 18, { size: 7, color: 'rgba(160,205,240,0.7)', align: 'left', letter: ls(1.4) });
-    bar(ctx, 1082, 26, 172, 9, hpv, hpv < 0.3 ? PAL.crim : PAL.em, { r: 3 });
-    txt(ctx, Math.round(S.hp) + '/' + S.maxhp, 1082, 43, { size: 8, color: 'rgba(190,225,255,0.7)', align: 'left' });
-  }
-  // language chip
-  const lx = 760;
-  if (hovered('langchip')) {
-    ctx.save(); rrPath(ctx, lx - 4, 12, 44, 24, 12); ctx.strokeStyle = 'rgba(130,210,255,0.6)'; ctx.stroke(); ctx.restore();
-  }
-  pill(ctx, lx, 13, 38, 22, LANG.toUpperCase(), PAL.violet, { size: 8, letter: .8 });
-  hot('langchip', lx - 4, 10, 46, 28, () => gotoOptions(SCR === 'battle' ? 'battle' : (SCR === 'shop' || SCR === 'altar' || SCR === 'map') ? 'runmap' : 'title'));
-}
-
 /* ------------------------------------------------------------------ crew pieces */
 function logoText(str, x, y, size, o) {
   o = o || {};
@@ -1172,24 +1236,6 @@ function logoText(str, x, y, size, o) {
   ctx.lineWidth = Math.max(1, size * .012); ctx.strokeStyle = 'rgba(255,245,220,0.5)'; ctx.strokeText(str, x, y);
   ctx.restore();
 }
-function dmgNum(c, x, y, text, o) {
-  o = o || {};
-  const size = o.size || 28;
-  c.save();
-  c.translate(x, y);
-  c.globalAlpha *= o.alpha === undefined ? 1 : o.alpha;
-  const col = o.crit ? PAL.goldHi : (o.col || '#ffffff');
-  const glow = o.crit ? PAL.gold : (o.glow || col);
-  c.font = `italic 900 ${size}px Rajdhani`;
-  c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.lineWidth = 3.4; c.strokeStyle = 'rgba(6,8,16,0.92)';
-  c.strokeText(text, 0, 0);
-  c.shadowColor = glow; c.shadowBlur = o.crit ? 20 : 11;
-  c.fillStyle = col; c.fillText(text, 0, 0);
-  c.shadowBlur = 0; c.fillText(text, 0, 0);
-  c.restore();
-}
-
 function stand(key, x, floor, h, o) {
   o = o || {};
   const col = o.col || PAL.cyan;
@@ -1213,78 +1259,7 @@ function stand(key, x, floor, h, o) {
     ctx.restore();
   }
 }
-function heroCard(x, y, w, h, c, o) {
-  o = o || {};
-  const d = DEF[c.id];
-  const col = heroColor(c);
-  ctx.save(); rrPath(ctx, x, y, w, h, 8);
-  ctx.fillStyle = vGrad(ctx, 0, y, h, 0, [[0, 'rgba(10,20,36,0.9)'], [1, 'rgba(5,10,20,0.94)']]);
-  ctx.fill(); ctx.strokeStyle = o.active ? col : 'rgba(90,150,200,0.24)'; ctx.lineWidth = o.active ? 1.5 : 1;
-  if (o.active) { ctx.shadowColor = col; ctx.shadowBlur = 12; }
-  ctx.stroke(); ctx.shadowBlur = 0; ctx.restore();
-  // portrait
-  const pw = 58;
-  ctx.save(); rrPath(ctx, x + 6, y + 6, pw, h - 12, 5); ctx.clip();
-  ctx.fillStyle = 'rgba(6,12,22,0.95)'; ctx.fillRect(x + 6, y + 6, pw, h - 12);
-  glowDisc(ctx, x + 6 + pw / 2, y + h * .48, pw, heroAura(c), .3);
-  drawSpriteCrop(ctx, d.key, d.face[0], d.face[2], d.face[1] - d.face[0], d.face[3] - d.face[2], x + 6, y + 6, pw, h - 12, 1);
-  ctx.restore();
-  const tx = x + 72;
-  fitText(ctx, d.name, tx, y + 20, w - 80, { size: 12, color: '#e8f4ff', glow: col, blur: 8, align: 'left', letter: .6 });
-  txt(ctx, t(d.role), tx, y + 34, { size: 7.6, color: col, align: 'left', letter: ls(1.6) });
-  const hpv = S ? clamp(S.hp / S.maxhp, 0, 1) : 1;
-  bar(ctx, tx, y + h - 36, w - 88, 6, hpv, hpv < .3 ? PAL.crim : PAL.em, { r: 2 });
-  txt(ctx, o.house ? t('armory.house') : t('armory.active'), x + w - 10, y + h - 24, { size: 7, color: 'rgba(155,195,230,0.65)', align: 'right', letter: ls(1) });
-  for (let k = 0; k < 3; k++) {
-    ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = k < 2 ? .95 : .25;
-    ctx.fillStyle = k < 2 ? PAL.gold : '#7791a8';
-    const sx = x + w - 46 + k * 9, sy = y + h - 12;
-    ctx.beginPath(); ctx.moveTo(sx, sy - 2.8); ctx.lineTo(sx + 2.8, sy); ctx.lineTo(sx, sy + 2.8); ctx.lineTo(sx - 2.8, sy); ctx.closePath(); ctx.fill();
-    ctx.restore();
-  }
-}
-
 /* ------------------------------------------------------------------ title */
-function drawTitle() {
-  drawBackground(ctx, 'bg_arcade', T, { zoom: 1.08, dim: .52 });
-  dust(ctx, T, 44, .85);
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  glowDisc(ctx, 640, 300, 420, 'rgba(40,170,255,0.10)', .9);
-  glowDisc(ctx, 980, 520, 300, 'rgba(255,150,50,0.10)', .9);
-  ctx.restore();
-
-  logoText('CHEAT REEL', 468, 150, 74, { letter: 3 });
-  neonText(ctx, t('brand.sub'), 468, 208, { size: 12, color: PAL.cyanHi, glow: PAL.cyan, blur: 14, letter: ls(6.5) });
-  hairline(ctx, 262, 232, 412, 'rgba(120,200,255,0.25)');
-
-  const hasSave = !!localStorage.getItem(RUN_KEY);
-  let by = 286;
-  const items = [];
-  items.push({ id: lokal('new'), label: t('menu.new'), act: () => gotoArmory('run'), primary: true });
-  if (hasSave) items.push({ id: 'continue', label: t('menu.continue', { n: saveWave() }), act: continueRun });
-  items.push({ id: 'armory', label: t('menu.armory'), act: () => gotoArmory('view') });
-  items.push({ id: 'options', label: t('menu.options'), act: () => gotoOptions('title') });
-  items.forEach((it) => {
-    btn(it.id, 176, by, 300, 46, it.label, { primary: it.primary, size: 13, letter: ls(3), onClick: it.act });
-    by += 56;
-  });
-  txt(ctx, t('menu.hint'), 176, by + 18, { size: 8.6, color: 'rgba(150,200,240,0.6)', align: 'left', letter: ls(2.4) });
-
-  // crew
-  const xs = [770, 918, 1052, 1178], hs = [300, 274, 288, 306];
-  const order = [CREW[0], CREW[1], CREW[2], CREW[3]];
-  ctx.save();
-  order.forEach((c, i) => {
-    const d = DEF[c.id];
-    stand(d.key, xs[i], 722, hs[i], { col: heroColor(c), aura: heroAura(c), glow: .26, alpha: .98 });
-  });
-  ctx.restore();
-
-
-  footer(ctx, { hints: [['SPACE', t('menu.new')], ['ESC', 'MENU']] });
-}
-function lokal(x) { return x; }
 function saveWave() {
   try { const d = JSON.parse(localStorage.getItem(RUN_KEY) || 'null'); return d ? d.node : 1; } catch (e) { return 1; }
 }
@@ -1300,897 +1275,18 @@ function continueRun() {
 
 /* ------------------------------------------------------------------ armory */
 const ARMORY = { mode: 'view', sel: 0 };
-function drawArmory() {
-  drawBackground(ctx, 'bg_arcade', T, { zoom: 1.06, dim: .62 });
-  dust(ctx, T, 26, .6);
-  crHeader(t('armory.title').toUpperCase());
-
-  txt(ctx, t('armory.title'), 30, 92, { size: 26, color: '#f2f8ff', glow: PAL.cyan, blur: 12, align: 'left', letter: ls(2.4) });
-  txt(ctx, t('armory.sub'), 30, 116, { size: 9.4, color: 'rgba(160,210,245,0.75)', align: 'left', letter: ls(1.8) });
-
-  // roster
-  CREW.forEach((c, i) => {
-    const d = DEF[c.id];
-    const y = 142 + i * 108;
-    const hov = hovered('crew' + i);
-    ctx.save(); rrPath(ctx, 28, y, 244, 96, 9);
-    ctx.fillStyle = vGrad(ctx, 0, y, 96, 0, [[0, i === ARMORY.sel ? 'rgba(22,42,66,0.96)' : 'rgba(10,20,36,0.88)'], [1, 'rgba(5,10,20,0.94)']]);
-    ctx.fill();
-    ctx.strokeStyle = i === ARMORY.sel ? heroColor(c) : hov ? 'rgba(130,200,240,0.55)' : 'rgba(90,150,200,0.22)';
-    ctx.lineWidth = i === ARMORY.sel ? 1.8 : 1;
-    if (i === ARMORY.sel) { ctx.shadowColor = heroColor(c); ctx.shadowBlur = 14; }
-    ctx.stroke(); ctx.shadowBlur = 0; ctx.restore();
-    ctx.save(); rrPath(ctx, 34, y + 6, 72, 84, 6); ctx.clip();
-    ctx.fillStyle = 'rgba(4,9,18,0.9)'; ctx.fillRect(34, y + 6, 72, 84);
-    glowDisc(ctx, 70, y + 50, 50, heroAura(c), .3);
-    drawSpriteCrop(ctx, d.key, d.face[0], d.face[2], d.face[1] - d.face[0], d.face[3] - d.face[2], 34, y + 6, 72, 84, 1);
-    ctx.restore();
-    fitText(ctx, d.name, 116, y + 26, 148, { size: 13, color: '#eaf5ff', glow: heroColor(c), blur: 8, align: 'left', letter: .5 });
-    txt(ctx, t(d.role), 116, y + 43, { size: 8, color: heroColor(c), align: 'left', letter: ls(1.8) });
-    txt(ctx, i === 3 ? t('armory.house') : t('armory.active'), 116, y + 62, { size: 7.5, color: 'rgba(150,195,230,0.6)', align: 'left', letter: 1.4 });
-    // swatches
-    for (let k = 0; k < 5; k++) {
-      ctx.save(); ctx.globalAlpha = .75;
-      ctx.fillStyle = k <= c.aura + 1 ? PALETTES[k].col : 'rgba(80,100,120,0.3)';
-      ctx.beginPath(); ctx.arc(122 + k * 10, y + 78, 3.2, 0, TAU); ctx.fill(); ctx.restore();
-    }
-    hot('crew' + i, 28, y, 244, 96, () => { ARMORY.sel = i; sfx('click', 0.5); });
-  });
-
-  // stage
-  const c = CREW[ARMORY.sel], d = DEF[c.id];
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  glowDisc(ctx, 500, 430, 240, heroAura(c), .16);
-  glowDisc(ctx, 500, 650, 200, heroColor(c), .12);
-  ctx.restore();
-  // aura ring
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 3; i++) {
-    const rr = 120 + i * 34 + Math.sin(T * 1.2 + i) * 5;
-    ctx.strokeStyle = rgba(heroAura(c), .14 - i * .03); ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.ellipse(500, 660, rr, rr * .18, 0, 0, TAU); ctx.stroke();
-  }
-  ctx.restore();
-  stand(d.key, 500, 690, 440, { col: heroColor(c), aura: heroAura(c), glow: .3 });
-  txt(ctx, d.name, 500, 108, { size: 19, color: '#f2f8ff', glow: heroColor(c), blur: 14, align: 'center', letter: ls(2) });
-  txt(ctx, t(d.role) + ' · ' + d.tag, 500, 128, { size: 8.4, color: heroColor(c), align: 'center', letter: ls(1.6) });
-  if (d.house) {
-    wrapText(t('armory.velvet'), 500, 596, 300, 14, 10, { color: 'rgba(190,220,245,0.78)', align: 'center', maxLines: 2 });
-  }
-
-  // right panel
-  const px = 690, pw = 566;
-  panel(ctx, px, 88, pw, 512, { r: 10, stroke: 'rgba(110,175,225,0.26)' });
-  txt(ctx, t('armory.palette'), px + 18, 112, { size: 9, color: 'rgba(160,210,245,0.8)', align: 'left', letter: ls(2.4) });
-  PALETTES.forEach((p, i) => {
-    const bx = px + 18 + i * 52, by = 122;
-    const sel = c.palette === i;
-    ctx.save();
-    rrPath(ctx, bx, by, 44, 34, 6);
-    ctx.fillStyle = vGrad(ctx, 0, by, 0, 34, [[0, rgba(p.col, .98)], [1, rgba(p.col, .55)]]);
-    ctx.fill();
-    ctx.strokeStyle = sel ? '#fff3d4' : 'rgba(120,170,210,0.3)'; ctx.lineWidth = sel ? 2 : 1;
-    if (sel) { ctx.shadowColor = p.col; ctx.shadowBlur = 14; }
-    ctx.stroke(); ctx.restore();
-    hot('pal' + i, bx, by, 44, 34, () => { c.palette = i; saveCrew(); sfx('click', 0.55); });
-  });
-
-  txt(ctx, t('armory.aura'), px + 18, 186, { size: 9, color: 'rgba(160,210,245,0.8)', align: 'left', letter: ls(2.4) });
-  AURAS.forEach((a, i) => {
-    const y = 198 + i * 34, sel = c.aura === i;
-    ctx.save(); rrPath(ctx, px + 18, y, pw - 36, 28, 6);
-    ctx.fillStyle = sel ? rgba(a.col, .16) : 'rgba(10,20,34,0.7)'; ctx.fill();
-    ctx.strokeStyle = sel ? a.col : 'rgba(90,150,200,0.22)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; glowDisc(ctx, px + 34, y + 14, 12, a.col, .8); ctx.restore();
-    txt(ctx, t(a.key), px + 48, y + 10, { size: 9.5, color: '#e6f2ff', align: 'left', letter: ls(1.4) });
-    txt(ctx, t(a.fx), px + 48, y + 21, { size: 7.6, color: 'rgba(150,200,235,0.7)', align: 'left', letter: .6 });
-    if (sel) txt(ctx, '◆', px + pw - 32, y + 14, { size: 10, color: a.col, align: 'center' });
-    hot('aura' + i, px + 18, y, pw - 36, 28, () => { c.aura = i; saveCrew(); sfx('click', 0.55); });
-  });
-
-  txt(ctx, t('armory.skin'), px + 18, 310, { size: 9, color: 'rgba(160,210,245,0.8)', align: 'left', letter: ls(2.4) });
-  SKINS.forEach((s, i) => {
-    const col = i % 2, row = (i / 2) | 0;
-    const bx = px + 18 + col * 262, by = 320 + row * 40;
-    const sel = c.skin === i;
-    ctx.save(); rrPath(ctx, bx, by, 250, 32, 6);
-    ctx.fillStyle = sel ? 'rgba(37,232,255,0.12)' : 'rgba(10,20,34,0.7)'; ctx.fill();
-    ctx.strokeStyle = sel ? PAL.cyan : 'rgba(90,150,200,0.22)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
-    txt(ctx, t(s.key), bx + 12, by + 12, { size: 9.4, color: '#e6f2ff', align: 'left', letter: ls(1.2) });
-    txt(ctx, t(s.fx), bx + 12, by + 24, { size: 7.4, color: 'rgba(150,200,235,0.7)', align: 'left', letter: .4 });
-    hot('skin' + i, bx, by, 250, 32, () => { c.skin = i; saveCrew(); sfx('click', 0.55); });
-  });
-
-  // stats
-  const st = crewStats();
-  const statY = 424;
-  hairline(ctx, px + 18, statY - 14, pw - 36, 'rgba(120,180,235,0.2)');
-  txt(ctx, t('armory.stats'), px + 18, statY, { size: 9, color: PAL.gold, align: 'left', letter: ls(2.4) });
-  const rows = [
-    [t('armory.atk'), Math.round(st.dmgMul * 100) + '%'],
-    [t('armory.crit'), Math.round(st.crit * 100) + '%'],
-    [t('armory.hp'), st.maxHp],
-    [t('armory.gold'), Math.round(st.goldMul * 100) + '%'],
-    [t('armory.rig'), '×1.0']
-  ];
-  rows.forEach((r, i) => {
-    const bx = px + 18 + (i % 3) * 180, by = statY + 22 + ((i / 3) | 0) * 30;
-    txt(ctx, r[0], bx, by, { size: 8, color: 'rgba(150,200,235,0.7)', align: 'left', letter: ls(1.4) });
-    txt(ctx, String(r[1]), bx + 130, by, { size: 12, color: '#eaf6ff', align: 'right', letter: .4 });
-  });
-
-  if (ARMORY.mode === 'run') {
-    btn('deploy', px + 18, 536, 262, 48, t('armory.deploy'), { primary: true, size: 14, letter: ls(4), onClick: beginFromArmory });
-    btn('back', px + 296, 536, 250, 48, t('armory.back'), { size: 12, onClick: () => { SCR = 'title'; } });
-  } else {
-    btn('back', px + 18, 536, 528, 48, t('common.back'), { size: 12, onClick: () => { SCR = 'title'; } });
-  }
-  footer(ctx, { hints: [['1-4', 'CREW'], ['ESC', t('common.back')]], right: t('brand.ver') });
-}
 function beginFromArmory() {
   newRun();
   sfx('charge', 0.5);
 }
 
 /* ------------------------------------------------------------------ map */
-function drawMap() {
-  drawBackground(ctx, 'bg_vault', T, { zoom: 1.05, dim: .64 });
-  dust(ctx, T, 24, .5);
-  crHeader(t('map.stage').toUpperCase() + ' · NODE ' + S.node);
-
-  // left run panel
-  panel(ctx, 22, 82, 272, 306, { r: 10 });
-  txt(ctx, t('map.title'), 40, 110, { size: 17, color: '#f2f8ff', glow: PAL.cyan, blur: 10, align: 'left', letter: ls(1.8) });
-  txt(ctx, t('map.sub', { n: S.node, stage: t('map.stage') }), 40, 132, { size: 8.6, color: 'rgba(155,200,240,0.7)', align: 'left', letter: ls(1.2) });
-  hairline(ctx, 38, 148, 240);
-  txt(ctx, t('map.status'), 40, 168, { size: 8.4, color: 'rgba(160,210,245,0.72)', align: 'left', letter: ls(2.2) });
-  txt(ctx, t('common.gold'), 40, 194, { size: 9, color: 'rgba(185,215,245,0.8)', align: 'left', letter: 1 });
-  txt(ctx, fmt(S.gold), 276, 194, { size: 15, color: '#ffe6a8', align: 'right' });
-  txt(ctx, t('common.hp'), 40, 224, { size: 9, color: 'rgba(185,215,245,0.8)', align: 'left', letter: 1 });
-  txt(ctx, Math.round(S.hp) + '/' + S.maxhp, 276, 224, { size: 11, color: '#c8ffe6', align: 'right' });
-  bar(ctx, 40, 232, 236, 7, S.hp / S.maxhp, S.hp / S.maxhp < .3 ? PAL.crim : PAL.em, { r: 3 });
-  txt(ctx, t('map.relics'), 40, 264, { size: 8.4, color: 'rgba(160,210,245,0.72)', align: 'left', letter: ls(2.2) });
-  txt(ctx, S.relics.length + ' / 8', 276, 264, { size: 8.4, color: 'rgba(160,210,245,0.55)', align: 'right', letter: 1 });
-  ITEMS.forEach((it, i) => {
-    if (S.relics.indexOf(it.id) < 0) return;
-    const bx = 40 + (i % 4) * 40, by = 272 + ((i / 4) | 0) * 38;
-    ctx.save(); rrPath(ctx, bx, by, 34, 34, 5); ctx.fillStyle = 'rgba(8,16,28,0.9)'; ctx.fill();
-    ctx.strokeStyle = rgba(RAR_COL[it.rar], .5); ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
-    iconIn(ctx, it.id, bx + 17, by + 17, 26);
-  });
-  txt(ctx, t('map.synergy'), 40, 356, { size: 8.4, color: 'rgba(160,210,245,0.72)', align: 'left', letter: ls(2.2) });
-  [['crimson', PAL.crim], ['storm', PAL.cyan], ['gilded', PAL.gold]].forEach(([k, col], i) => {
-    pill(ctx, 40 + i * 78, 364, 72, 18, t('hud.syn.' + k) + ' ' + S.syn[k], col, { size: 7, letter: ls(.6) });
-  });
-
-  // right hint panel
-  panel(ctx, 992, 82, 266, 128, { r: 10 });
-  txt(ctx, t('map.hint'), 1010, 108, { size: 9.6, color: 'rgba(200,230,255,0.85)', align: 'left', letter: ls(1.2) });
-  wrapText(t('map.node.boss') + ' · WAVE 10', 1010, 132, 230, 16, 11, { color: PAL.gold, maxLines: 2 });
-  txt(ctx, t('brand.ver'), 1010, 190, { size: 7.6, color: 'rgba(140,180,215,0.55)', align: 'left', letter: 1.4 });
-
-  // edges
-  MAP_EDGES.forEach(([a, b]) => {
-    const na = nodeById(a), nb = nodeById(b);
-    const visited = S.visited.indexOf(a) >= 0 && S.visited.indexOf(b) >= 0;
-    const can = a === S.node && nextNodes(a).indexOf(b) >= 0;
-    ctx.save();
-    ctx.lineWidth = can ? 2.2 : visited ? 1.6 : 1;
-    ctx.strokeStyle = can ? 'rgba(140,235,255,0.8)' : visited ? 'rgba(255,205,120,0.35)' : 'rgba(100,150,190,0.16)';
-    if (can) { ctx.shadowColor = PAL.cyan; ctx.shadowBlur = 10; ctx.setLineDash([7, 7]); ctx.lineDashOffset = -T * 30; }
-    ctx.beginPath(); ctx.moveTo(na.x, na.y); ctx.lineTo(nb.x, nb.y); ctx.stroke();
-    ctx.restore();
-  });
-
-  // nodes
-  MAP_NODES.forEach(n => {
-    const visited = S.visited.indexOf(n.id) >= 0;
-    const can = isReachable(n.id);
-    const cur = n.id === S.node;
-    const col = NODE_COL[n.type];
-    const hov = hovered('node' + n.id);
-    const R = n.id === 10 ? 34 : 28;
-    ctx.save();
-    if (can) { ctx.globalCompositeOperation = 'lighter'; glowDisc(ctx, n.x, n.y, R * 2.6 + Math.sin(T * 2) * 6, col, .28); }
-    ctx.restore();
-    ctx.save();
-    ctx.beginPath(); ctx.arc(n.x, n.y, R, 0, TAU);
-    ctx.fillStyle = cur ? rgba(col, .22) : can ? 'rgba(10,22,38,0.95)' : 'rgba(6,12,22,0.9)';
-    ctx.fill();
-    ctx.strokeStyle = cur ? '#fff3d4' : can ? col : visited ? rgba(col, .4) : 'rgba(95,140,180,0.3)';
-    ctx.lineWidth = cur ? 2.6 : can ? 2 : 1.2;
-    if (can || cur) { ctx.shadowColor = col; ctx.shadowBlur = 16; }
-    ctx.stroke(); ctx.shadowBlur = 0;
-    if (hov && can) { ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(n.x, n.y, R + 6, 0, TAU); ctx.stroke(); }
-    ctx.restore();
-    drawSymbol(ctx, NODE_SYM[n.type], n.x, n.y, R * 1.15, { alpha: cur || can || visited ? 1 : .32 });
-    txt(ctx, t(NODE_LABEL[n.type]), n.x, n.y + R + 15, {
-      size: 8.4, color: cur ? '#fff3d4' : can ? col : 'rgba(150,190,225,0.45)',
-      align: 'center', letter: ls(1.4)
-    });
-    if (cur) txt(ctx, t('map.here'), n.x, n.y + R + 28, { size: 6.8, color: 'rgba(255,225,160,0.7)', align: 'center', letter: 1.2 });
-    if (visited && !cur) txt(ctx, '✓', n.x - R + 6, n.y - R + 8, { size: 10, color: PAL.gold, align: 'center' });
-    if (can) hot('node' + n.id, n.x - R - 4, n.y - R - 4, R * 2 + 8, R * 2 + 8, () => travel(n.id));
-  });
-
-  // abandon
-  const ab = S.abandonArm;
-  txt(ctx, ab ? t('map.abandon2') : t('map.abandon'), 40, 620, { size: 8.4, color: ab ? PAL.crimHi : 'rgba(150,190,225,0.55)', align: 'left', letter: ls(1.4) });
-  hot('abandon', 36, 606, 220, 22, () => {
-    if (!S.abandonArm) { S.abandonArm = true; sfx('deny', .4); }
-    else { endRun(false); }
-  });
-  footer(ctx, { hints: [['CLICK', t('map.hint')]], right: 'WAVE ' + S.node + ' / 10' });
-}
-
 /* ------------------------------------------------------------------ battle */
 const CAB = { x: 196, y: 80, w: 600, h: 286 };
-function drawBattle() {
-  const b = S.battle;
-  const bgKey = b.kind === 'boss' ? 'bg_throne' : b.kind === 'elite' ? 'bg_vault' : 'bg_arcade';
-  drawBackground(ctx, bgKey, T, { zoom: 1.05, dim: .58 });
-  dust(ctx, T, 34, .7);
-
-  crHeader('WAVE ' + S.node + ' · ' + (b.kind === 'boss' ? t('enemy.warden') : b.kind === 'elite' ? t('role.elite') : t('map.node.battle')).toUpperCase());
-
-  // squad
-  txt(ctx, t('common.squad'), 20, 72, { size: 8, color: 'rgba(150,210,255,0.62)', align: 'left', letter: ls(2.6) });
-  S.crew.forEach((c, i) => {
-    if (DEF[c.id].house) return;
-    heroCard(12, 80 + i * 110, 204, 102, c, { active: true, house: false });
-  });
-  txt(ctx, t('common.relics'), 20, 414, { size: 7.6, color: 'rgba(150,210,255,0.55)', align: 'left', letter: ls(2.2) });
-  ITEMS.forEach((it, i) => {
-    if (S.relics.indexOf(it.id) < 0) return;
-    const bx = 14 + (i % 4) * 47, by = 422 + ((i / 4) | 0) * 44;
-    ctx.save(); rrPath(ctx, bx, by, 41, 41, 6); ctx.fillStyle = 'rgba(8,16,28,0.92)'; ctx.fill();
-    ctx.strokeStyle = rgba(RAR_COL[it.rar], .55); ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
-    iconIn(ctx, it.id, bx + 20, by + 20, 32);
-  });
-  [['crimson', PAL.crim], ['storm', PAL.cyan], ['gilded', PAL.gold]].forEach(([k, col], i) => {
-    pill(ctx, 14 + i * 68, 524, 64, 18, t('hud.syn.' + k) + ' ' + S.syn[k], col, { size: 6.8, letter: ls(.5) });
-  });
-  txt(ctx, t('hud.combo', { n: S.combo }), 14, 566, { size: 13, color: S.combo > 0 ? PAL.goldHi : 'rgba(140,180,215,0.5)', align: 'left', letter: 4 });
-
-  // enemies
-  b.enemies.forEach(e => drawEnemy(e));
-
-  // cabinet
-  drawCabinet();
-
-  // allies
-  const floor = 716;
-  const xs = [318, 456, 596], hs = [204, 190, 198];
-  const act = S.crew.filter(c => !DEF[c.id].house);
-  act.forEach((c, i) => {
-    const d = DEF[c.id];
-    const pose = b.heroPose[i];
-    const off = pose > 0 ? Math.sin(pose * Math.PI) * 26 : 0;
-    stand(d.key, xs[i] + off, floor, hs[i], {
-      col: heroColor(c), aura: heroAura(c), glow: .26, flash: pose > .9 ? .5 : 0
-    });
-    b.heroPose[i] = Math.max(0, pose - 0.045);
-  });
-
-  // right panels
-  drawPreviewPanel();
-  drawMatchPanel();
-  if (b.kind !== 'boss') {
-    drawLogPanel();
-    // synergy + safe coin
-    panel(ctx, 878, 352, 390, 96, { r: 8 });
-    txt(ctx, t('hud.synergy'), 892, 370, { size: 7.6, color: 'rgba(160,210,245,0.65)', align: 'left', letter: ls(2) });
-    [['crimson', PAL.crim], ['storm', PAL.cyan], ['gilded', PAL.gold]].forEach(([k, col], i) => {
-      pill(ctx, 892 + i * 76, 380, 70, 18, t('hud.syn.' + k) + ' ' + S.syn[k], col, { size: 6.8, letter: ls(.5) });
-    });
-    const safeOn = S.relics.indexOf('item_rigged_coin') >= 0 && !b.safeUsed;
-    txt(ctx, t('hud.safe') + (safeOn ? ' ◆' : ' ◇'), 892, 426, { size: 8.4, color: safeOn ? PAL.cyanHi : 'rgba(140,180,215,0.4)', align: 'left', letter: 1.6 });
-    const clover = S.relics.indexOf('item_lucky_clover') >= 0;
-    txt(ctx, clover ? '+8% CRIT' : '', 1240, 426, { size: 8, color: PAL.em, align: 'right', letter: 1 });
-  }
-
-  // rig gauge
-  const rigv = clamp(S.rig / 100, 0, 1);
-  const ready = S.nudges > 0;
-  txt(ctx, t('hud.rig'), CAB.x, 396, { size: 8, color: ready ? PAL.goldHi : 'rgba(160,210,245,0.7)', align: 'left', letter: ls(2.4) });
-  txt(ctx, ready ? t('hud.rig.ready') + ' ×' + S.nudges : Math.round(S.rig) + '%', CAB.x + CAB.w, 396, { size: 8.4, color: ready ? PAL.goldHi : 'rgba(160,210,245,0.7)', align: 'right', letter: 1.2 });
-  bar(ctx, CAB.x, 403, CAB.w, 9, rigv, ready ? PAL.gold : PAL.cyan, { r: 4 });
-
-  // action bar
-  const spinLabel = b.spin.active ? t('hud.spinning') : t('hud.spin');
-  btn('spin', 232, 414, 226, 46, spinLabel, {
-    primary: !b.spin.active && !b.over, size: 15, letter: ls(5),
-    onClick: startSpin
-  });
-  btn('reroll', 468, 414, 190, 46, t('hud.reroll') + '  ' + S.rerolls, {
-    size: 10.5, letter: ls(1.4), onClick: rerollPreview
-  });
-  // nudge status button
-  ctx.save(); rrPath(ctx, 668, 414, 200, 46, 6);
-  ctx.fillStyle = ready ? 'rgba(255,196,90,0.14)' : 'rgba(10,18,32,0.8)'; ctx.fill();
-  ctx.strokeStyle = ready ? 'rgba(255,215,140,0.7)' : 'rgba(95,155,205,0.28)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
-  txt(ctx, t('hud.nudge'), 682, 430, { size: 11.5, color: ready ? '#fff3d4' : 'rgba(160,200,235,0.5)', align: 'left', letter: ls(2.4) });
-  txt(ctx, t('hud.tokens', { n: S.nudges }), 854, 430, { size: 11, color: ready ? PAL.goldHi : 'rgba(160,200,235,0.4)', align: 'right' });
-  txt(ctx, t('hud.nudge.hint'), 682, 447, { size: 7, color: 'rgba(160,200,235,0.55)', align: 'left', letter: .6 });
-
-  // floats / fx
-  drawFx();
-  drawFloats();
-
-  // overlays
-  if (S.bossIntro > 0) drawBossIntro();
-  if (b.over && b.clearDone && !b.defeat) drawWaveClear();
-  if (b.defeat) drawDefeatOverlay();
-  if (S.paused) drawPause();
-
-  footer(ctx, {
-    hints: [['SPACE', t('hud.spin')], ['R', t('common.reroll')], ['1-3/↑↓', t('hud.nudge')], ['ESC', t('menu.pause')]],
-    right: (S.relics.indexOf('item_hourglass') >= 0 ? 'SPEED ×1.4' : 'SPEED ×1')
-  });
-}
-
-function drawCabinet() {
-  const x = CAB.x, y = CAB.y, w = CAB.w, h = CAB.h;
-  const b = S.battle;
-  const colw = w / 3, cellh = h / 3;
-  // body
-  ctx.save();
-  rrPath(ctx, x - 10, y - 10, w + 20, h + 20, 14);
-  ctx.fillStyle = vGrad(ctx, 0, y - 10, h + 20, 0, [[0, '#161d2e'], [.5, '#0a101d'], [1, '#05080f']]);
-  ctx.fill();
-  ctx.lineWidth = 2.6;
-  ctx.strokeStyle = hGrad(ctx, x - 10, 0, w + 20, 0, [[0, '#7a5722'], [.16, '#d8ad62'], [.5, '#f6dda0'], [.84, '#c79a4d'], [1, '#6d4d1e']]);
-  ctx.stroke();
-  rrPath(ctx, x - 4, y - 4, w + 8, h + 8, 10);
-  ctx.strokeStyle = 'rgba(140,195,255,0.14)'; ctx.lineWidth = 1; ctx.stroke();
-  ctx.restore();
-
-  ctx.save();
-  rrPath(ctx, x, y, w, h, 7); ctx.clip();
-  const bg = ctx.createRadialGradient(x + w / 2, y + h / 2, 30, x + w / 2, y + h / 2, w * .7);
-  bg.addColorStop(0, '#0b1526'); bg.addColorStop(.6, '#070e1b'); bg.addColorStop(1, '#040810');
-  ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
-
-  // grid
-  ctx.strokeStyle = 'rgba(60,130,190,0.10)'; ctx.lineWidth = 1;
-  for (let i = 1; i < 3; i++) { ctx.beginPath(); ctx.moveTo(x + i * colw, y); ctx.lineTo(x + i * colw, y + h); ctx.stroke(); }
-  for (let i = 1; i < 3; i++) { ctx.beginPath(); ctx.moveTo(x, y + i * cellh); ctx.lineTo(x + w, y + i * cellh); ctx.stroke(); }
-
-  const spin = b.spin;
-  for (let c = 0; c < 3; c++) {
-    const spinning = spin.active && !spin.stopped[c];
-    for (let r = 0; r < 3; r++) {
-      const cx = x + c * colw + colw / 2, cy = y + r * cellh + cellh / 2;
-      let sym = S.reels[c][r];
-      if (spinning) {
-        const k = Math.floor((spin.t * 26 + c * 3.7 + r * 2.3) * 1.0);
-        sym = SYM_KEYS[(k * 5 + c * 3 + r * 7) % SYM_KEYS.length];
-      }
-      const matched = b.matchOn > 0 && b.matchCells.some(([cc, rr]) => cc === c && rr === r);
-      const pay = r === 1;
-      rrPath(ctx, x + c * colw + 8, y + r * cellh + 7, colw - 16, cellh - 14, 7);
-      ctx.fillStyle = matched ? 'rgba(255,205,120,0.20)' : pay ? 'rgba(255,205,120,0.06)' : 'rgba(96,168,228,0.045)';
-      ctx.fill();
-      ctx.strokeStyle = matched ? 'rgba(255,230,170,0.9)' : pay ? 'rgba(255,214,130,0.32)' : 'rgba(120,190,245,0.12)';
-      ctx.lineWidth = matched ? 1.8 : 1; ctx.stroke();
-      const sz = Math.min(colw, cellh) * .62;
-      if (spinning) {
-        ctx.save(); ctx.globalAlpha = .25;
-        drawSymbol(ctx, sym, cx, cy - 9, sz * .92, { alpha: .5, halo: false });
-        drawSymbol(ctx, sym, cx, cy + 9, sz * .92, { alpha: .5, halo: false });
-        ctx.restore();
-        drawSymbol(ctx, sym, cx, cy, sz, { alpha: .9 });
-      } else {
-        drawSymbol(ctx, sym, cx, cy, sz, { alpha: matched ? 1.1 : 1, glowBlur: matched ? 14 : 7 });
-      }
-    }
-  }
-  // payline
-  const py = y + cellh * 1.5;
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  const pcol = b.matchOn > 0 ? PAL.gold : PAL.cyan;
-  ctx.globalAlpha = .5; ctx.strokeStyle = pcol; ctx.lineWidth = 1.3;
-  ctx.shadowColor = pcol; ctx.shadowBlur = 12;
-  ctx.beginPath(); ctx.moveTo(x + 6, py); ctx.lineTo(x + w - 6, py); ctx.stroke();
-  ctx.restore();
-  [[x + 13, 1], [x + w - 13, -1]].forEach(([xx, dir]) => {
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = pcol; ctx.globalAlpha = .6;
-    ctx.beginPath(); ctx.moveTo(xx, py); ctx.lineTo(xx + dir * 9, py - 4.5); ctx.lineTo(xx + dir * 9, py + 4.5); ctx.closePath(); ctx.fill();
-    ctx.restore();
-  });
-
-  // scanlines
-  if (scanPat) { ctx.globalAlpha = .22; ctx.fillStyle = ctx.createPattern(scanPat, 'repeat'); ctx.fillRect(x, y, w, h); ctx.globalAlpha = 1; }
-  // rolling band
-  const bandY = y + ((T * 46) % (h + 120)) - 60;
-  const gb = ctx.createLinearGradient(0, bandY, 0, bandY + 60);
-  gb.addColorStop(0, 'rgba(140,220,255,0)'); gb.addColorStop(.5, 'rgba(140,220,255,0.06)'); gb.addColorStop(1, 'rgba(140,220,255,0)');
-  ctx.fillStyle = gb; ctx.fillRect(x, bandY, w, 60);
-  // vignette
-  const vg = ctx.createRadialGradient(x + w / 2, y + h / 2, h * .3, x + w / 2, y + h / 2, w * .62);
-  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.5)');
-  ctx.fillStyle = vg; ctx.fillRect(x, y, w, h);
-  ctx.restore();
-
-  // nudge arrows
-  if (S.nudges > 0 && !spin.active && !b.over) {
-    for (let c = 0; c < 3; c++) {
-      const cxm = x + c * colw + colw / 2;
-      const upHov = hovered('nup' + c), dnHov = hovered('ndn' + c);
-      const drawArrow = (ay, dir, hov) => {
-        ctx.save();
-        ctx.beginPath(); ctx.arc(cxm, ay, 12, 0, TAU);
-        ctx.fillStyle = hov ? 'rgba(255,205,120,0.95)' : 'rgba(8,16,28,0.88)';
-        ctx.fill();
-        ctx.strokeStyle = hov ? '#fff3d4' : 'rgba(255,205,120,0.7)'; ctx.lineWidth = 1.2;
-        if (hov) { ctx.shadowColor = PAL.gold; ctx.shadowBlur = 14; }
-        ctx.stroke(); ctx.shadowBlur = 0;
-        ctx.fillStyle = hov ? '#201302' : PAL.goldHi;
-        ctx.beginPath();
-        if (dir < 0) { ctx.moveTo(cxm, ay - 5); ctx.lineTo(cxm + 5, ay + 3); ctx.lineTo(cxm - 5, ay + 3); }
-        else { ctx.moveTo(cxm, ay + 5); ctx.lineTo(cxm + 5, ay - 3); ctx.lineTo(cxm - 5, ay - 3); }
-        ctx.closePath(); ctx.fill();
-        ctx.restore();
-      };
-      drawArrow(y + 12, -1, upHov);
-      drawArrow(y + h - 12, 1, dnHov);
-      hot('nup' + c, cxm - 14, y + 0, 28, 24, () => nudgeColumn(c, -1));
-      hot('ndn' + c, cxm - 14, y + h - 24, 28, 24, () => nudgeColumn(c, 1));
-    }
-  }
-}
-
-function drawPreviewPanel() {
-  const x = 878, y = 76, w = 390, h = 72;
-  panel(ctx, x, y, w, h, { r: 8, stroke: 'rgba(255,205,120,0.3)', glow: 'rgba(255,180,60,0.16)' });
-  txt(ctx, t('hud.next'), x + 12, y + 20, { size: 8.4, color: 'rgba(255,225,170,0.85)', align: 'left', letter: ls(2.2) });
-  txt(ctx, t('hud.next.sub'), x + 12, y + 40, { size: 7.2, color: 'rgba(255,225,170,0.5)', align: 'left', letter: .8 });
-  for (let c = 0; c < 3; c++) {
-    const bx = x + 116 + c * 58, by = y + 10, bs = 52;
-    rrPath(ctx, bx, by, bs, bs, 6);
-    ctx.fillStyle = 'rgba(255,205,120,0.08)'; ctx.fill();
-    ctx.strokeStyle = 'rgba(255,214,130,0.4)'; ctx.lineWidth = 1; ctx.stroke();
-    drawSymbol(ctx, S.preview[c], bx + bs / 2, by + bs / 2, bs * .66, { glowBlur: 8 });
-  }
-  btn('preReroll', x + 296, y + 10, 82, 52, t('common.reroll') + ' ' + S.rerolls, { size: 9, letter: .8, onClick: rerollPreview });
-}
-
-function drawMatchPanel() {
-  const x = 878, y = 156, w = 390, h = 76;
-  panel(ctx, x, y, w, h, { r: 8 });
-  txt(ctx, t('hud.callout'), x + 12, y + 18, { size: 7.6, color: 'rgba(160,210,245,0.65)', align: 'left', letter: ls(2.4) });
-  const last = S.battle.last;
-  if (last) {
-    const label = last.tier === 'triple'
-      ? (last.sym === 'seven' ? t('battle.jackpot') : t('battle.triple', { sym: symLabel(last.sym) }))
-      : t('battle.pair', { sym: symLabel(last.sym) });
-    neonText(ctx, label, x + 12, y + 42, { size: 15, color: '#fff3d4', glow: SYM[last.sym].color, blur: 12, align: 'left', letter: ls(1.2) });
-    txt(ctx, t('hud.combo', { n: S.combo }), x + w - 12, y + 42, { size: 12, color: PAL.goldHi, align: 'right', letter: 2 });
-  } else {
-    txt(ctx, t('hud.callout.empty'), x + 12, y + 44, { size: 9.6, color: 'rgba(160,200,235,0.6)', align: 'left', letter: ls(1.2) });
-  }
-  txt(ctx, last ? '' : t('hud.nudge.hint'), x + 12, y + 62, { size: 7, color: 'rgba(150,195,230,0.45)', align: 'left', letter: .4 });
-}
-
-function drawLogPanel() {
-  const x = 878, y = 240, w = 390, h = 104;
-  panel(ctx, x, y, w, h, { r: 8 });
-  txt(ctx, t('hud.log'), x + 12, y + 16, { size: 7.4, color: 'rgba(160,210,245,0.6)', align: 'left', letter: ls(2.2) });
-  const logs = (S.log || []).slice(0, 4);
-  logs.forEach((l, i) => {
-    txt(ctx, '› ' + l.text, x + 12, y + 32 + i * 16, { size: 8.6, color: l.col, align: 'left', letter: ls(.4) });
-  });
-}
-
-function drawEnemy(e) {
-  if (!e.alive) {
-    if (e.deadT < 0.7) {
-      ctx.save(); ctx.globalAlpha = 1 - e.deadT / 0.7;
-      stand(e.key, e.x, e.y, e.h * (1 - e.deadT * 0.2), { col: PAL.crim, glow: .1, shadow: false });
-      ctx.restore();
-    }
-    return;
-  }
-  const lunge = e.lunge > 0 ? Math.sin((1 - e.lunge / 0.45) * Math.PI) * 20 : 0;
-  const jit = e.hit > 0 ? (Math.random() - 0.5) * 8 : 0;
-  const flashA = e.flash;
-  stand(e.key, e.x - lunge + jit, e.y, e.h, { col: e.boss ? PAL.gold : PAL.crim, glow: e.boss ? .3 : .2, flash: flashA });
-  if (e.boss) {
-    // nameplate + hp + phase pips
-    const bw = 300, bx = e.x - bw / 2, by = 306;
-    panel(ctx, bx, by, bw, 74, { r: 8, stroke: 'rgba(255,205,120,0.5)', glow: 'rgba(255,180,60,0.3)' });
-    txt(ctx, t('enemy.warden'), bx + bw / 2, by + 20, { size: 12, color: '#fff3d4', align: 'center', letter: ls(1.6) });
-    txt(ctx, t('battle.phase', { n: e.phase }), bx + bw / 2, by + 34, { size: 7.4, color: 'rgba(255,220,170,0.7)', align: 'center', letter: 1.6 });
-    bar(ctx, bx + 14, by + 44, bw - 28, 12, e.hp / e.maxhp, PAL.gold, { r: 4 });
-    txt(ctx, fmt(e.hp) + ' / ' + fmt(e.maxhp), bx + bw / 2, by + 66, { size: 8.4, color: 'rgba(255,235,200,0.8)', align: 'center' });
-    for (let i = 0; i < 3; i++) {
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = i < e.phase ? PAL.crimHi : 'rgba(150,150,160,0.35)';
-      const px = bx + bw - 22 - i * 12;
-      ctx.beginPath(); ctx.arc(px, by + 34, 3.2, 0, TAU); ctx.fill(); ctx.restore();
-    }
-  } else {
-    const plateY = e.y - e.h - 34;
-    const nm = t(e.nameKey);
-    txt(ctx, nm, e.x, plateY, { size: 9.4, color: '#ffd9dd', align: 'center', letter: ls(.8) });
-    txt(ctx, t(e.role), e.x, plateY + 12, { size: 6.8, color: 'rgba(255,170,180,0.6)', align: 'center', letter: 1.2 });
-    const bw = 104;
-    bar(ctx, e.x - bw / 2, plateY + 18, bw, 6, e.hp / e.maxhp, e.elite ? PAL.mag : PAL.crim, { r: 2 });
-    // attack timer
-    const tv = 1 - e.timer / e.interval;
-    bar(ctx, e.x - bw / 2, plateY + 27, bw, 3, tv, tv > .75 ? PAL.crimHi : 'rgba(255,160,120,0.55)', { r: 1 });
-  }
-}
-
-function drawFx() {
-  const fx = S.fx;
-  for (let i = fx.length - 1; i >= 0; i--) {
-    const f = fx[i];
-    f.t += 1 / 60;
-    const k = f.t / f.life;
-    if (k >= 1) { fx.splice(i, 1); continue; }
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1 - k;
-    if (f.k === 'bolt') {
-      ctx.strokeStyle = f.col; ctx.lineWidth = 3.2; ctx.shadowColor = f.col; ctx.shadowBlur = 20;
-      boltPath(ctx, f.x0, f.y0, f.x1, f.y1, 31.7 + i, 14, 46); ctx.stroke();
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke();
-    } else if (f.k === 'beam') {
-      const g = ctx.createLinearGradient(f.x0, f.y0, f.x1, f.y1);
-      g.addColorStop(0, rgba(f.col, .1)); g.addColorStop(1, rgba(f.col, .9));
-      ctx.strokeStyle = g; ctx.lineWidth = 10 * (1 - k * .5); ctx.shadowColor = f.col; ctx.shadowBlur = 24;
-      ctx.beginPath(); ctx.moveTo(f.x0, f.y0); ctx.lineTo(f.x1, f.y1); ctx.stroke();
-    } else if (f.k === 'slash') {
-      ctx.strokeStyle = f.col; ctx.lineWidth = 6 * (1 - k); ctx.shadowColor = f.col; ctx.shadowBlur = 22;
-      for (let s = 0; s < 3; s++) {
-        ctx.beginPath();
-        ctx.arc(f.x - 40 + s * 34, f.y, 52, -0.7 + s * 0.12, 0.7 + s * 0.12);
-        ctx.stroke();
-      }
-    } else if (f.k === 'shards') {
-      for (let s = 0; s < 10; s++) {
-        const ang = h1(s + f.t * 3) * TAU, rr = 12 + k * 96;
-        ctx.fillStyle = s % 2 ? f.col : PAL.magHi;
-        ctx.save(); ctx.translate(f.x + Math.cos(ang) * rr, f.y + Math.sin(ang) * rr); ctx.rotate(ang + k * 3);
-        ctx.fillRect(-4, -2, 8, 4); ctx.restore();
-      }
-    } else if (f.k === 'ring') {
-      ctx.strokeStyle = f.col; ctx.lineWidth = 3 * (1 - k);
-      ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r * (0.4 + k * 1.6), f.r * (0.4 + k * 1.6) * .42, 0, 0, TAU); ctx.stroke();
-    } else if (f.k === 'burst') {
-      rays(ctx, f.x, f.y, 12, f.r * (0.6 + k), f.col, .8 * (1 - k), k * 1.2);
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 * (1 - k);
-      ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.4 + k), 0, TAU); ctx.stroke();
-    } else if (f.k === 'coin') {
-      f.vy += 420 / 60; f.x += f.vx / 60; f.y += f.vy / 60;
-      coin(ctx, f.x, f.y, f.r, f.t * 8, 1 - k * .3);
-    } else if (f.k === 'die') {
-      const x = lerp(f.x, f.x1, easeOut(k)), y = lerp(f.y, f.y1, easeOut(k)) - Math.sin(k * Math.PI) * 40;
-      ctx.fillStyle = f.col; ctx.strokeStyle = '#fff8e0'; ctx.lineWidth = 1;
-      ctx.save(); ctx.translate(x, y); ctx.rotate(k * 6);
-      ctx.fillRect(-5, -5, 10, 10); ctx.strokeRect(-5, -5, 10, 10); ctx.restore();
-    } else if (f.k === 'j7') {
-      neonText(ctx, '777', f.x, f.y - k * 40, { font: 'Cinzel', weight: 900, size: 90, color: '#fff3d4', glow: PAL.gold, blur: 40, letter: 4 });
-      rays(ctx, f.x, f.y, 16, 260, PAL.gold, .5 * (1 - k), k * 2);
-    }
-    ctx.restore();
-  }
-}
-function drawFloats() {
-  for (let i = S.floats.length - 1; i >= 0; i--) {
-    const f = S.floats[i];
-    f.t += 1 / 60;
-    const k = f.t / f.life;
-    if (k >= 1) { S.floats.splice(i, 1); continue; }
-    const y = f.y + f.vy * f.t;
-    ctx.save(); ctx.globalAlpha = 1 - k * k;
-    dmgNum(ctx, f.x, y, f.text, { col: f.col, crit: f.crit, size: f.size * (1 + (1 - Math.min(1, k * 4)) * 0.3) });
-    ctx.restore();
-  }
-}
-
-function drawBossIntro() {
-  const k = S.bossIntro / 2.4;
-  const a = k > .75 ? (1 - k) / .25 : Math.min(1, k / .25);
-  ctx.save();
-  ctx.globalAlpha = clamp(a, 0, 1);
-  ctx.fillStyle = 'rgba(2,4,10,0.7)'; ctx.fillRect(0, 140, W, 190);
-  neonText(ctx, t('battle.boss'), W / 2, 220, { font: 'Cinzel', weight: 900, size: 46, color: '#fff3d4', glow: PAL.gold, blur: 34, letter: ls(4) });
-  neonText(ctx, t('battle.boss.sub'), W / 2, 262, { size: 11, color: PAL.goldHi, glow: PAL.gold, blur: 12, letter: ls(4) });
-  hairline(ctx, 380, 282, 520, 'rgba(255,205,120,0.4)');
-  txt(ctx, t('battle.phase', { n: 1 }), W / 2, 300, { size: 9, color: 'rgba(255,225,180,0.7)', align: 'center', letter: 2 });
-  ctx.restore();
-}
-function drawWaveClear() {
-  const k = clamp(S.battle.clearT / 2.2, 0, 1);
-  const a = k < .15 ? k / .15 : k > .85 ? (1 - k) / .15 : 1;
-  ctx.save(); ctx.globalAlpha = a;
-  panel(ctx, 420, 250, 440, 150, { r: 12, stroke: 'rgba(255,205,120,0.6)', glow: 'rgba(255,180,60,0.5)' });
-  neonText(ctx, t('battle.clear'), 640, 300, { font: 'Cinzel', weight: 900, size: 32, color: '#fff3d4', glow: PAL.gold, blur: 26, letter: 3 });
-  txt(ctx, t('battle.reward', { n: fmt(S.lastReward || 0) }), 640, 338, { size: 16, color: PAL.goldHi, align: 'center', letter: 3 });
-  txt(ctx, t('hud.combo', { n: S.combo }), 640, 366, { size: 10, color: 'rgba(200,235,255,0.7)', align: 'center', letter: 2 });
-  ctx.restore();
-}
-function drawDefeatOverlay() {
-  const k = clamp(S.battle.defeatT / 1.8, 0, 1);
-  ctx.save(); ctx.globalAlpha = clamp(k, 0, 1);
-  ctx.fillStyle = 'rgba(20,2,8,0.55)'; ctx.fillRect(0, 0, W, H);
-  neonText(ctx, t('battle.defeat'), 640, 330, { font: 'Cinzel', weight: 900, size: 48, color: '#ffc2cc', glow: PAL.crim, blur: 30, letter: 5 });
-  ctx.restore();
-}
-function drawPause() {
-  ctx.save();
-  ctx.fillStyle = 'rgba(2,5,12,0.72)'; ctx.fillRect(0, 0, W, H);
-  panel(ctx, 440, 190, 400, 330, { r: 12, stroke: 'rgba(255,205,120,0.5)', glow: 'rgba(255,180,60,0.3)' });
-  neonText(ctx, t('menu.paused'), 640, 236, { font: 'Cinzel', weight: 900, size: 30, color: '#fff3d4', glow: PAL.gold, blur: 22, letter: 4 });
-  btn('resume', 480, 280, 320, 46, t('menu.resume'), { primary: true, size: 12, letter: 3, onClick: () => { S.paused = false; } });
-  btn('poptions', 480, 338, 320, 42, t('menu.options'), { size: 11, onClick: () => { S.paused = true; gotoOptions('battle'); } });
-  btn('ptitle', 480, 390, 320, 42, t('menu.quit'), { size: 11, onClick: () => { S.paused = false; gotoTitle(); } });
-  txt(ctx, rowText(), 640, 468, { size: 8, color: 'rgba(160,200,235,0.6)', align: 'center', letter: 1 });
-  ctx.restore();
-}
-function rowText() { return 'WAVE ' + S.node + ' · ' + t('hud.spin') + ' ' + S.statsLine.spins + ' · ' + t('hud.combo', { n: S.combo }); }
-
 /* ------------------------------------------------------------------ shop */
-function drawShop() {
-  drawBackground(ctx, 'bg_vault', T, { zoom: 1.04, dim: .58 });
-  dust(ctx, T, 22, .5);
-  crHeader(t('shop.title').toUpperCase());
-
-  // velvet
-  const vc = S.crew.find(c => DEF[c.id].house) || CREW[3];
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  glowDisc(ctx, 1110, 500, 300, heroAura(vc), .16);
-  ctx.restore();
-  stand('velvet', 1112, 726, 470, { col: heroColor(vc), aura: heroAura(vc), glow: .3 });
-  panel(ctx, 966, 520, 292, 116, { r: 10, stroke: 'rgba(255,46,166,0.35)' });
-  txt(ctx, t('shop.sub'), 1112, 552, { size: 9.6, color: PAL.magHi, align: 'center', letter: ls(1.2) });
-  txt(ctx, 'VELVET', 1112, 580, { size: 12, color: '#ffe6f4', align: 'center', letter: ls(3) });
-  txt(ctx, t('armory.role.velvet'), 1112, 596, { size: 7.6, color: 'rgba(255,180,220,0.7)', align: 'center', letter: 1.6 });
-  txt(ctx, t('shop.gold') + '  ' + fmt(S.gold), 1112, 620, { size: 11, color: PAL.goldHi, align: 'center', letter: 1 });
-
-  txt(ctx, t('shop.title'), 40, 96, { size: 22, color: '#ffeaf4', glow: PAL.mag, blur: 16, align: 'left', letter: ls(2) });
-  txt(ctx, t('shop.inspect'), 40, 118, { size: 8.4, color: 'rgba(200,225,245,0.62)', align: 'left', letter: ls(1.2) });
-
-  S.shopStock.forEach((slot, i) => {
-    const item = ITEMS.find(it => it.id === slot.id);
-    const col = i % 2, row = (i / 2) | 0;
-    const x = 40 + col * 458, y = 140 + row * 214, w = 434, h = 196;
-    drawShopCard(x, y, w, h, item, slot, i);
-    if (!slot.sold && S.relics.indexOf(item.id) < 0) hot('buy' + i, x, y, w, h, () => buyItem(i));
-  });
-
-  btn('shopReroll', 40, 588, 300, 46, t('shop.reroll', { n: 40 }), { size: 11, onClick: rerollShop });
-  btn('shopLeave', 356, 588, 300, 46, t('shop.leave'), { primary: true, size: 11.5, letter: ls(2.6), onClick: gotoMap });
-  txt(ctx, t('shop.stock') + ' ' + S.shopStock.filter(s => !s.sold).length + '/4   ·   ' + t('map.relics') + ' ' + S.relics.length + '/8', 40, 646, { size: 8.4, color: 'rgba(180,215,245,0.6)', align: 'left', letter: 1.4 });
-  if (SHOPMSG) {
-    txt(ctx, SHOPMSG.text, 640, 620, { size: 10, color: PAL.goldHi, align: 'center', letter: ls(1.4) });
-    SHOPMSG.t += 1 / 60;
-    if (SHOPMSG.t > 2.5) SHOPMSG = null;
-  }
-  footer(ctx, { hints: [['CLICK', t('common.buy')], ['ENTER', t('shop.leave')]], right: t('shop.title').toUpperCase() });
-}
-function drawShopCard(x, y, w, h, item, slot, idx) {
-  const col = RAR_COL[item.rar];
-  const sold = slot.sold || S.relics.indexOf(item.id) >= 0;
-  const afford = S.gold >= item.price;
-  const hov = hovered('buy' + idx) && !sold;
-  ctx.save(); rrPath(ctx, x, y, w, h, 10);
-  ctx.fillStyle = vGrad(ctx, 0, y, h, 0, [[0, sold ? 'rgba(8,12,20,0.85)' : 'rgba(13,22,38,0.95)'], [1, 'rgba(4,9,18,0.97)']]);
-  ctx.fill();
-  ctx.strokeStyle = sold ? 'rgba(80,100,125,0.3)' : hov ? col : rgba(col, .45);
-  ctx.lineWidth = hov ? 2 : 1.2;
-  if (hov) { ctx.shadowColor = col; ctx.shadowBlur = 16; }
-  ctx.stroke(); ctx.shadowBlur = 0; ctx.restore();
-
-  ctx.save(); ctx.globalAlpha = sold ? .35 : 1;
-  // icon
-  glowDisc(ctx, x + 58, y + 70, 60, col, .25);
-  iconIn(ctx, item.id, x + 58, y + 66, 84);
-  // name
-  fitText(ctx, itemName(item), x + 110, y + 32, w - 130, { size: 15, color: '#f2f8ff', glow: col, blur: 9, align: 'left', letter: .6 });
-  pill(ctx, x + 110, y + 46, 76, 18, t('rar.' + item.rar.toLowerCase()), col, { size: 7, letter: ls(.8) });
-  pill(ctx, x + 194, y + 46, 92, 18, t(ITEM_TAG[item.tag] || 'tag.luck'), col, { size: 7, letter: ls(.6) });
-  wrapText(t(ITEM_DESC[item.id]), x + 110, y + 82, w - 130, 13, 8.8, { color: 'rgba(190,220,245,0.85)', maxLines: 3 });
-  // price
-  coinFace(ctx, x + 122, y + h - 30, 8, 1);
-  txt(ctx, fmt(item.price), x + 136, y + h - 30, { size: 15, color: afford ? '#ffe6a8' : '#ff8a9a', align: 'left', letter: .5 });
-  // buy
-  const bw = 132, bh = 34, bx = x + w - bw - 14, by = y + h - bh - 14;
-  ctx.save(); rrPath(ctx, bx, by, bw, bh, 6);
-  ctx.fillStyle = sold ? 'rgba(20,26,36,0.9)' : afford ? 'rgba(255,206,120,0.92)' : 'rgba(60,30,40,0.9)';
-  ctx.fill();
-  ctx.strokeStyle = sold ? 'rgba(90,110,130,0.4)' : afford ? '#fff0c8' : 'rgba(255,90,110,0.5)';
-  ctx.lineWidth = 1.2; ctx.stroke(); ctx.restore();
-  txt(ctx, sold ? t('common.sold') : afford ? t('common.buy') : t('shop.cant'),
-    bx + bw / 2, by + bh / 2 + .5,
-    { size: sold ? 9 : 10, color: sold ? 'rgba(150,175,195,0.6)' : afford ? '#211302' : '#ffb3c0', align: 'center', letter: ls(1.8) });
-  ctx.restore();
-
-  if (sold) {
-    ctx.save(); ctx.globalAlpha = .5;
-    txt(ctx, t('common.sold'), x + w / 2, y + h / 2, { size: 30, color: PAL.crimHi, align: 'center', letter: 8 });
-    ctx.restore();
-  }
-}
-
 /* ------------------------------------------------------------------ altar */
-function drawAltar() {
-  drawBackground(ctx, 'bg_throne', T, { zoom: 1.05, dim: .66 });
-  dust(ctx, T, 26, .6);
-  crHeader(t('altar.title').toUpperCase());
-  txt(ctx, t('altar.title'), 640, 100, { size: 30, color: '#f6f0ff', glow: PAL.violet, blur: 20, align: 'center', letter: ls(4) });
-  txt(ctx, t('altar.sub'), 640, 128, { size: 10, color: 'rgba(210,200,255,0.75)', align: 'center', letter: ls(2) });
-
-  const cards = S.altarCards || ['crimson', 'storm', 'gilded'];
-  cards.forEach((id, i) => {
-    const def = CARD_DEFS.find(c => c.id === id);
-    const x = 128 + i * 348, y = 170, w = 300, h = 356;
-    const chosen = S.altarChosen === id;
-    const dim = S.altarChosen && !chosen;
-    const hov = hovered('card' + id) && !S.altarChosen;
-    ctx.save(); ctx.globalAlpha = dim ? .35 : 1;
-    rrPath(ctx, x, y, w, h, 12);
-    ctx.fillStyle = vGrad(ctx, 0, y, h, 0, [[0, chosen ? rgba(def.col, .28) : 'rgba(14,18,34,0.96)'], [1, 'rgba(4,8,16,0.98)']]);
-    ctx.fill();
-    ctx.strokeStyle = chosen ? def.col : hov ? def.col : rgba(def.col, .4);
-    ctx.lineWidth = chosen ? 2.6 : hov ? 2 : 1.2;
-    if (chosen || hov) { ctx.shadowColor = def.col; ctx.shadowBlur = 24; }
-    ctx.stroke(); ctx.shadowBlur = 0; ctx.restore();
-    brackets(ctx, x + 8, y + 8, w - 16, h - 16, 22, rgba(def.col, .7), 1.6, dim ? .3 : 1);
-
-    ctx.save(); ctx.globalAlpha = dim ? .35 : 1;
-    // rune
-    ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    glowDisc(ctx, x + w / 2, y + 100, 90, def.col, .3);
-    ctx.strokeStyle = rgba(def.col, .5); ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.arc(x + w / 2, y + 100, 52 + Math.sin(T * 1.6 + i) * 3, 0, TAU); ctx.stroke();
-    ctx.setLineDash([4, 8]); ctx.beginPath(); ctx.arc(x + w / 2, y + 100, 66, T * .3, T * .3 + TAU); ctx.stroke(); ctx.setLineDash([]);
-    ctx.restore();
-    drawSymbol(ctx, def.sym, x + w / 2, y + 100, 90, { glowBlur: 12 });
-    txt(ctx, t(def.name), x + w / 2, y + 190, { size: 14, color: '#f6f0ff', align: 'center', letter: ls(1.6) });
-    txt(ctx, t('altar.lv', { n: S.syn[id] }), x + w / 2, y + 210, { size: 8.4, color: def.col, align: 'center', letter: 1.4 });
-    wrapText(t(def.fx), x + w / 2, y + 236, w - 44, 16, 10, { color: 'rgba(215,225,250,0.9)', align: 'center', maxLines: 3 });
-    ctx.restore();
-
-    if (!S.altarChosen) {
-      btn('pick' + id, x + 40, y + h - 62, w - 80, 40, t('altar.choose'), {
-        primary: hov, size: 10.5, letter: ls(1.8)
-      });
-      hot('pick' + id, x + 40, y + h - 62, w - 80, 40, () => pickPact(id));
-    }
-  });
-
-  // build gauges
-  const bx = 260, by = 566;
-  txt(ctx, t('altar.build'), bx, by, { size: 8.4, color: 'rgba(190,210,245,0.7)', align: 'left', letter: ls(2.2) });
-  [['crimson', PAL.crim], ['storm', PAL.cyan], ['gilded', PAL.gold]].forEach(([k, col], i) => {
-    const px = bx + i * 210;
-    txt(ctx, t('hud.syn.' + k), px, by + 22, { size: 8, color: col, align: 'left', letter: ls(1.2) });
-    for (let j = 0; j < 5; j++) {
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = j < S.syn[k] ? col : 'rgba(110,130,160,0.25)';
-      ctx.globalAlpha = j < S.syn[k] ? .95 : .5;
-      ctx.beginPath(); ctx.arc(px + 84 + j * 13, by + 19, 3.4, 0, TAU); ctx.fill(); ctx.restore();
-    }
-  });
-
-  if (S.altarChosen) {
-    const def = CARD_DEFS.find(c => c.id === S.altarChosen);
-    txt(ctx, t('altar.chosen', { name: t(def.name) }), 640, 612, { size: 12, color: def.col, align: 'center', letter: ls(1.6) });
-    btn('altarGo', 490, 630, 300, 44, t('altar.continue'), { primary: true, size: 11, letter: ls(2), onClick: gotoMap });
-  }
-  footer(ctx, { hints: [['1-3', t('altar.choose')], ['ESC', t('common.back')]], right: t('brand.ver') });
-}
-
 /* ------------------------------------------------------------------ options */
-function drawOptions() {
-  drawBackground(ctx, 'bg_arcade', T, { zoom: 1.05, dim: .72 });
-  crHeader(t('options.title').toUpperCase());
-  txt(ctx, t('options.title'), 64, 94, { size: 30, color: '#f6fbff', glow: PAL.cyan, blur: 18, align: 'left', letter: ls(3) });
-  txt(ctx, t('options.hint'), 64, 116, { size: 8.6, color: 'rgba(160,205,240,0.62)', align: 'left', letter: ls(1.6) });
-
-  panel(ctx, 48, 132, 620, 500, { r: 12 });
-  // language
-  txt(ctx, t('options.language'), 68, 162, { size: 10, color: PAL.gold, align: 'left', letter: ls(2.8) });
-  LANGS.forEach((lg, i) => {
-    const bx = 68 + i * 146, by = 174, bw = 138, bh = 36;
-    const sel = LANG === lg;
-    ctx.save(); rrPath(ctx, bx, by, bw, bh, 6);
-    ctx.fillStyle = sel ? 'rgba(37,232,255,0.18)' : 'rgba(10,20,34,0.85)'; ctx.fill();
-    ctx.strokeStyle = sel ? PAL.cyan : 'rgba(95,155,205,0.32)'; ctx.lineWidth = sel ? 1.8 : 1;
-    if (sel) { ctx.shadowColor = PAL.cyan; ctx.shadowBlur = 14; }
-    ctx.stroke(); ctx.shadowBlur = 0; ctx.restore();
-    txt(ctx, LANG_LABEL[lg], bx + bw / 2, by + 18, { size: 12, color: sel ? '#eafcff' : 'rgba(205,230,250,0.8)', align: 'center', letter: 0.5 });
-    hot('lang' + lg, bx, by, bw, bh, () => {
-      applyLang(lg); UIFONT = FONT_STACK[LANG]; sfx('click', 0.7); saveOpts();
-    });
-  });
-  txt(ctx, t('options.lang.hint'), 68, 224, { size: 8, color: 'rgba(150,195,230,0.55)', align: 'left', letter: ls(1) });
-  hairline(ctx, 68, 238, 580);
-
-  sliderRow('crt', 68, 268, 400, OPT.crt, t('options.crt'), PAL.cyan);
-  // shake toggle
-  const sw = 56, sh = 26, sx2 = 468, sy2 = 296;
-  txt(ctx, t('options.shake'), 68, 310, { size: 9.5, color: 'rgba(205,232,255,0.92)', align: 'left', letter: ls(1.8) });
-  ctx.save(); rrPath(ctx, sx2, sy2, sw, sh, 13);
-  ctx.fillStyle = OPT.shake ? 'rgba(20,70,58,0.9)' : 'rgba(12,20,32,0.95)'; ctx.fill();
-  ctx.strokeStyle = OPT.shake ? 'rgba(70,235,170,0.75)' : 'rgba(90,140,190,0.35)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
-  ctx.save(); ctx.fillStyle = OPT.shake ? '#c9ffe4' : 'rgba(160,195,225,0.7)';
-  ctx.shadowColor = OPT.shake ? PAL.em : 'transparent'; ctx.shadowBlur = OPT.shake ? 10 : 0;
-  ctx.beginPath(); ctx.arc(sx2 + (OPT.shake ? 42 : 14), sy2 + 13, 9, 0, TAU); ctx.fill(); ctx.restore();
-  hot('shake', sx2, sy2, sw, sh, () => { OPT.shake = !OPT.shake; saveOpts(); sfx('click', 0.6); });
-
-  sliderRow('bgm', 68, 344, 400, OPT.bgm, t('options.bgm'), PAL.gold);
-  sliderRow('sfx', 68, 400, 400, OPT.sfx, t('options.sfx'), PAL.mag);
-
-  btn('erase', 68, 468, 260, 40, t('options.erase'), { size: 10, letter: ls(1.4), onClick: () => { clearRun(); SHOPMSG = { text: t('options.erased'), t: 0 }; sfx('deny', 0.6); } });
-  if (SHOPMSG) txt(ctx, SHOPMSG.text, 348, 490, { size: 9, color: PAL.goldHi, align: 'left', letter: ls(1) });
-
-  btn('optBack', 68, 548, 240, 48, t('options.back'), { primary: true, size: 12, letter: ls(3), onClick: () => { SCR = OPT_BACK === 'battle' ? 'battle' : OPT_BACK === 'runmap' ? 'map' : 'title'; if (SCR === 'battle' && S) S.paused = true; } });
-
-  // preview
-  panel(ctx, 692, 132, 544, 500, { r: 12, stroke: 'rgba(255,205,120,0.28)' });
-  txt(ctx, t('options.preview'), 712, 160, { size: 9, color: 'rgba(255,225,170,0.8)', align: 'left', letter: ls(2.4) });
-  // mini CRT
-  const px = 716, py = 180, pw = 496, ph = 330;
-  ctx.save(); rrPath(ctx, px, py, pw, ph, 10); ctx.clip();
-  ctx.fillStyle = '#060b16'; ctx.fillRect(px, py, pw, ph);
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  glowDisc(ctx, px + pw / 2, py + 120, 220, 'rgba(40,170,255,0.14)', .9);
-  ctx.restore();
-  neonText(ctx, 'CHEAT REEL', px + pw / 2, py + 70, { font: 'Cinzel', weight: 900, size: 30, color: '#ffe8b4', glow: 'rgba(255,180,70,0.9)', blur: 22, letter: 2 });
-  neonText(ctx, t('brand.sub'), px + pw / 2, py + 98, { size: 10, color: PAL.cyanHi, glow: PAL.cyan, blur: 10, letter: ls(4) });
-  txt(ctx, t('options.fonthint'), px + pw / 2, py + 130, { size: 17, color: '#dff2ff', align: 'center', letter: 1 });
-  // mini reels
-  for (let c = 0; c < 3; c++) {
-    for (let r = 0; r < 1; r++) {
-      const bx = px + 156 + c * 62, by = py + 160, bs = 54;
-      rrPath(ctx, bx, by, bs, bs, 6); ctx.fillStyle = 'rgba(255,205,120,0.07)'; ctx.fill();
-      ctx.strokeStyle = 'rgba(255,214,130,0.35)'; ctx.stroke();
-      drawSymbol(ctx, ['sword', 'seven', 'star'][c], bx + bs / 2, by + bs / 2, bs * .66, { glowBlur: 8 });
-    }
-  }
-  txt(ctx, t('hud.rig') + '  ·  ' + t('hud.next') + '  ·  ' + t('hud.nudge'), px + pw / 2, py + 246, { size: 9, color: 'rgba(180,225,255,0.7)', align: 'center', letter: ls(1.4) });
-  txt(ctx, t('common.buy') + '  /  ' + t('common.sold') + '  /  ' + t('armory.deploy'), px + pw / 2, py + 268, { size: 9, color: 'rgba(180,225,255,0.55)', align: 'center', letter: ls(1.4) });
-  // scanlines preview
-  if (scanPat) {
-    ctx.globalAlpha = clamp(OPT.crt, 0, 1) * .5;
-    ctx.fillStyle = ctx.createPattern(scanPat, 'repeat'); ctx.fillRect(px, py, pw, ph);
-    ctx.globalAlpha = 1;
-  }
-  const vgp = ctx.createRadialGradient(px + pw / 2, py + ph / 2, ph * .3, px + pw / 2, py + ph / 2, pw * .6);
-  vgp.addColorStop(0, 'rgba(0,0,0,0)'); vgp.addColorStop(1, 'rgba(0,0,0,0.5)');
-  ctx.fillStyle = vgp; ctx.fillRect(px, py, pw, ph);
-  ctx.restore();
-  txt(ctx, 'OFL: Cinzel · Rajdhani · Noto Sans', 716, 606, { size: 7.4, color: 'rgba(140,180,215,0.45)', align: 'left', letter: .4 });
-  footer(ctx, { hints: [['ESC', t('common.back')]], right: t('brand.ver') });
-}
-
 /* ------------------------------------------------------------------ end */
-function drawEnd() {
-  const win = S && S.result === 'victory';
-  drawBackground(ctx, win ? 'bg_throne' : 'bg_arcade', T, { zoom: 1.05, dim: .78 });
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  if (win) glowDisc(ctx, 640, 300, 380, 'rgba(255,200,90,0.22)', .9);
-  ctx.restore();
-  neonText(ctx, win ? t('end.victory') : t('end.defeat'), 640, 250, {
-    font: 'Cinzel', weight: 900, size: 44, color: win ? '#fff3d4' : '#ffc2cc',
-    glow: win ? PAL.gold : PAL.crim, blur: 30, letter: ls(3)
-  });
-  txt(ctx, win ? t('end.victory.sub') : t('end.defeat.sub', { n: S ? S.node : 1 }), 640, 296, {
-    size: 11, color: win ? PAL.goldHi : 'rgba(255,180,190,0.85)', align: 'center', letter: ls(2)
-  });
-  if (S) {
-    txt(ctx, t('end.stats', { spins: S.statsLine.spins, matches: S.statsLine.matches, nudges: S.statsLine.nudges }), 640, 334, {
-      size: 9, color: 'rgba(200,225,245,0.65)', align: 'center', letter: 1.2
-    });
-  }
-  btn('endNew', 440, 386, 400, 50, t('end.retry'), { primary: true, size: 13, letter: ls(3.5), onClick: () => gotoArmory('run') });
-  btn('endTitle', 440, 448, 400, 44, t('end.title'), { size: 11, onClick: gotoTitle });
-  footer(ctx, { right: t('brand.ver') });
-}
-
 /* ------------------------------------------------------------------ update */
 function updateBattle(rawDt) {
   const b = S.battle;
@@ -2206,6 +1302,12 @@ function updateBattle(rawDt) {
   if (canAim && !S.aimLock && !S.slow) target = 0.18;
   S.tscale += (target - S.tscale) * (1 - Math.exp(-rawDt / 0.055));
   const dt = rawDt * S.tscale;
+  /* v2.1 bullet-time actually stops the house: while a reel is aimed the enemy
+     attack clock runs at 0.05× so the squad no longer bleeds during aim. */
+  const enemyDt = canAim ? rawDt * 0.05 : dt;
+  S.enemyScale = canAim ? 0.05 : +S.tscale.toFixed(3);
+  if (b.cutin) { b.cutin.t += rawDt; if (b.cutin.t >= b.cutin.dur) b.cutin = null; }
+  if (b.cutinFull) { b.cutinFull.t += rawDt; if (b.cutinFull.t >= b.cutinFull.dur) b.cutinFull = null; }
 
   if (S.bossIntro > 0) { S.bossIntro = Math.max(0, S.bossIntro - rawDt); return; }
   if (b.over) {
@@ -2216,7 +1318,7 @@ function updateBattle(rawDt) {
       return;
     }
     b.enemies.forEach(e => { if (!e.alive) e.deadT += rawDt; });
-    if (S.node === 10) {
+    if (S.node === BOSS_NODE) {
       if (b.clearT > 2.4) endRun(true);
       return;
     }
@@ -2261,13 +1363,13 @@ function updateBattle(rawDt) {
     e.flash = Math.max(0, e.flash - dt * 4.5);
     e.hit = Math.max(0, e.hit - dt);
     e.lunge = Math.max(0, e.lunge - dt);
-    e.timer -= dt;
+    e.timer -= enemyDt;
     if (e.timer <= 0) {
       e.timer = e.interval * (0.9 + Math.random() * 0.2);
       enemyAttack(e);
     }
   });
-  if (S.node === 10) bossPhaseCheck();
+  if (S.node === BOSS_NODE) bossPhaseCheck();
   if (S.hp <= 0 && !b.over) defeat();
 
   if (SHOPMSG) { SHOPMSG.t += rawDt; if (SHOPMSG.t > 2.5) SHOPMSG = null; }
@@ -2297,6 +1399,10 @@ function render(dt) {
   const h = hitTest(MOUSE);
   HOVER = h ? h.id : null;
   canvas.style.cursor = h ? 'pointer' : 'default';
+  if (h && h.sym) {
+    UI.tip = { sym: h.sym, x: MODE === 'phone' ? W / 2 : MOUSE.x + 16, y: MOUSE.y };
+    UI.tipT = 0.3;
+  }
 
   ctx.setTransform(SCX, 0, 0, SCY, 0, 0);
   ctx.clearRect(0, 0, W, H);
@@ -2393,7 +1499,9 @@ window.CR = {
   get lang() { return LANG; },
   get audio() { return { live: AU.live, t: AU.bgm ? AU.bgm.currentTime : 0, paused: AU.bgm ? AU.bgm.paused : true, vol: AU.bgm ? AU.bgm.volume : 0, ready: AU.pools.match ? AU.pools.match[0].readyState : -1 }; },
   newRun: () => { gotoArmory('run'); },
+  clearRun: () => { clearRun(); S = null; SCR = 'title'; },
   begin: () => beginFromArmory(),
+  gotoArmory: (m) => gotoArmory(m || 'view'),
   travel: (id) => travel(id),
   spin: () => startSpin(),
   nudge: (c, d) => nudgeColumn(c, d || 1),
@@ -2403,6 +1511,7 @@ window.CR = {
   pick: (k) => pickPact(k),
   setLang: (l) => { applyLang(l); },
   gotoOptions: (b) => gotoOptions(b || 'title'),
+  gotoTitle: () => gotoTitle(),
   gotoMap,
   killAll: () => { if (S && S.battle) { S.battle.enemies.forEach(e => { if (e.alive) { e.hp = 1; } }); } },
   hurt: (n) => { if (S) { S.hp -= n; } },
@@ -2419,7 +1528,22 @@ window.CR = {
   setGrid: (g) => { if (S) S.reels = g.map(c => c.slice()); },
   evalG: (n) => { if (S && S.battle) evaluateGrid(n ? { c: 0, dir: 1 } : false); },
   fxKinds: () => S ? S.fx.map(f => f.k) : [],
-  hots: () => HOTS.map(h => ({ id: h.id, x: Math.round(h.x), y: Math.round(h.y), w: Math.round(h.w), h: Math.round(h.h) })),
+  hots: () => HOTS.map(h => ({ id: h.id, x: Math.round(h.x), y: Math.round(h.y), w: Math.round(h.w), h: Math.round(h.h), cssW: +(h.w * PXS).toFixed(1), cssH: +(h.h * PXS).toFixed(1) })),
+  routes: () => {
+    const out = [];
+    const walk = (id, acc) => {
+      if (id === BOSS_NODE) { out.push(acc.concat(id)); return; }
+      nextNodes(id).forEach(n => walk(n, acc.concat(id)));
+    };
+    walk(1, []);
+    return out.map(r => ({ nodes: r, fights: r.filter(n => COMBAT_TYPES.indexOf(nodeById(n).type) >= 0).length, shops: r.filter(n => nodeById(n).type === 'shop').length, types: r.map(n => nodeById(n).type) }));
+  },
+  vp: () => ({ w: window.innerWidth, h: window.innerHeight, mode: MODE, W, H, pxs: +PXS.toFixed(4) }),
+  bands: () => MODE === 'phone' ? phoneBands() : null,
+  statOf: (i) => charStats(CREW[i]),
+  crew: () => CREW.map(c => Object.assign({}, c)),
+  squad: () => crewStats(),
+  setCrew: (i, patch) => { Object.assign(CREW[i], patch); saveCrew(); },
   floats: () => S ? S.floats.map(f => f.text) : [],
   hand: () => S && S.battle && S.battle.hand ? S.battle.hand.id : null,
   bossFx: () => S && S.battle ? S.battle.bossFx : null,
@@ -2429,6 +1553,8 @@ window.CR = {
     node: S && S.node, gold: S && S.gold, hp: S && S.hp, maxhp: S && S.maxhp,
     relics: S && S.relics.slice(), syn: S && S.syn, nudges: S && S.nudges, rig: S && S.rig,
     combo: S && S.combo, paused: S && S.paused,
+    battlesFought: S && S.battlesFought, shopSel: S && S.shopSel,
+    enemyScale: S ? S.enemyScale : 1,
     enemies: S && S.battle ? S.battle.enemies.map(e => ({ id: e.id, hp: Math.round(e.hp), alive: e.alive, phase: e.phase, x: e.x, y: e.y, plateY: e.plateY })) : null,
     spin: S && S.battle ? S.battle.spin.active : null,
     spinCount: S && S.battle ? S.battle.spinCount : 0,
