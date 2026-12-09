@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>뮤즈 사용설명서 | 메타 뮤즈(Meta Muse) 잘 쓰는 법 · 프롬프트 12종</title>
-<meta name="description" content="메타의 개인 AI 에이전트 뮤즈(Meta Muse) 입문 3분 가이드. 캐릭터 일관성·카드뉴스·제품컷·10초 숏폼까지 바로 복사하는 프롬프트 12종과 3분 맞춤 테스트." />
+<title>뮤즈 사용설명서 | 메타 뮤즈(Meta Muse) 잘 쓰는 법 · 프롬프트 12종 · 픽 10선</title>
+<meta name="description" content="메타의 개인 AI 에이전트 뮤즈(Meta Muse) 실전 가이드. 입문 3분, 복붙 프롬프트 12종, 이미지·영상 픽 10선, 국내 작품 3선, 3분 맞춤 테스트. 납득이 AI 연구소가 직접 써 보고 정리한 비공식 페이지." />
 <meta name="theme-color" content="#141B3C" />
 <meta property="og:title" content="뮤즈 사용설명서 | 메타 뮤즈 잘 쓰는 법" />
-<meta property="og:description" content="입문 3분 + 복붙 프롬프트 12종 + 3분 맞춤 테스트. 실제로 써 본 기록에서 뽑았습니다." />
+<meta property="og:description" content="입문 3분 + 복붙 프롬프트 12종 + 이미지·영상 픽 10선 + 3분 맞춤 테스트. 실제로 써 본 기록에서 뽑았습니다." />
 <meta property="og:type" content="website" />
 <meta property="og:locale" content="ko_KR" />
 <meta property="og:url" content="https://nabdeuk-ai.github.io/nabdeuk-ai/muse-guide/" />
@@ -18,6 +18,7 @@
 <meta name="twitter:image" content="https://nabdeuk-ai.github.io/nabdeuk-ai/muse-guide/og.png" />
 <link rel="canonical" href="https://nabdeuk-ai.github.io/nabdeuk-ai/muse-guide/" />
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+<link rel="preload" as="image" href="assets/collab_hero.webp" fetchpriority="high" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
 <link rel="stylesheet" href="styles.css" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23141B3C'/%3E%3Ccircle cx='24' cy='29' r='4.5' fill='%23D9F76A'/%3E%3Ccircle cx='40' cy='29' r='4.5' fill='%23D9F76A'/%3E%3Cpath d='M23 40c3 3.6 15 3.6 18 0' stroke='%23D9F76A' stroke-width='3.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
@@ -38,9 +39,8 @@
 <header class="topbar" id="top">
   <div class="topbar-in">
     <a class="brand" href="#top" aria-label="뮤즈 사용설명서 홈">
-      <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 64 64" width="34" height="34"><rect width="64" height="64" rx="18" fill="#141B3C"/><circle cx="24" cy="28" r="4.4" fill="#D9F76A"/><circle cx="40" cy="28" r="4.4" fill="#D9F76A"/><path d="M22 39c3.4 4 16.6 4 20 0" stroke="#D9F76A" stroke-width="3.4" fill="none" stroke-linecap="round"/><circle cx="15" cy="37" r="3" fill="#FF7452" opacity=".85"/><circle cx="49" cy="37" r="3" fill="#FF7452" opacity=".85"/></svg>
-      </span>
+      <img class="brand-logo" src="assets/muse-logo.svg" alt="Muse" width="26" height="26" />
+      <span class="brand-sep" aria-hidden="true"></span>
       <span class="brand-text"><b>뮤즈 사용설명서</b><small>MUSE PLAYBOOK</small></span>
     </a>
     <nav class="nav" aria-label="주 메뉴">
@@ -48,10 +48,18 @@
       <a href="#start">3분 입문</a>
       <a href="#formula">프롬프트 공식</a>
       <a href="#templates">템플릿 12</a>
+      <a href="#picks">픽 10선</a>
+      <a href="#korea">국내 작품</a>
       <a href="#test">3분 테스트</a>
       <a href="#more">더 보기</a>
     </nav>
     <div class="topbar-act">
+      <div class="visit" id="visitBadge" data-state="loading" role="status" aria-live="polite" aria-label="방문자 수">
+        <span class="visit-dot" aria-hidden="true"></span>
+        <span class="visit-num"><span class="visit-k">TODAY</span><b id="visitToday">—</b></span>
+        <span class="visit-div" aria-hidden="true"></span>
+        <span class="visit-num"><span class="visit-k">TOTAL</span><b id="visitTotal">—</b></span>
+      </div>
       <a class="btn btn-ink btn-sm" href="#templates">프롬프트 복사</a>
       <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mobileNav" aria-label="메뉴 열기">
         <span></span><span></span><span></span>
@@ -63,6 +71,8 @@
     <a href="#start">3분 입문</a>
     <a href="#formula">프롬프트 공식</a>
     <a href="#templates">템플릿 12</a>
+    <a href="#picks">픽 10선</a>
+    <a href="#korea">국내 작품</a>
     <a href="#test">3분 테스트</a>
     <a href="#more">더 보기</a>
   </div>
@@ -78,69 +88,24 @@
       <div class="hero-copy">
         <p class="eyebrow light">MUSE PLAYBOOK · 2026.12</p>
         <h1>뮤즈한테<br>일 잘 시키는 법</h1>
-        <p class="lead">메타의 개인 AI 에이전트 <b>뮤즈(Meta Muse)</b>는 질문에 답하는 챗봇이 아니에요. 브라우저를 열고, 파일을 만들고, 시킨 일을 끝까지 해 두는 일꾼에 가깝습니다. 이 페이지는 실제로 써 본 기록에서 뽑은 <b>입문 3분 + 복붙 프롬프트 12종 + 3분 테스트</b>예요.</p>
+        <p class="lead">메타의 개인 AI 에이전트 <b>뮤즈(Meta Muse)</b>는 질문에 답하는 챗봇이 아니에요. 브라우저를 열고, 파일을 만들고, 시킨 일을 끝까지 해 두는 일꾼에 가깝습니다. 이 페이지는 실제로 써 본 기록에서 뽑은 <b>입문 3분 + 복붙 프롬프트 12종 + 픽 10선 + 3분 테스트</b>예요.</p>
         <div class="hero-cta">
           <a class="btn btn-lime" href="#test">3분 만에 내 워크플로우 찾기</a>
           <a class="btn btn-ghost" href="#templates">템플릿 12종 보기</a>
         </div>
         <ul class="hero-facts">
           <li><b>12</b><span>복붙 프롬프트</span></li>
-          <li><b>3분</b><span>입문 가이드</span></li>
-          <li><b>6</b><span>프롬프트 블록</span></li>
+          <li><b>10</b><span>이미지·영상 픽</span></li>
+          <li><b>3</b><span>국내 작품</span></li>
           <li><b>12.09</b><span>확인 시점</span></li>
         </ul>
       </div>
-      <div class="hero-art" aria-hidden="true">
-        <svg viewBox="0 0 460 420" class="art-svg" role="presentation">
-          <defs>
-            <linearGradient id="orbGrad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#2B3670"/><stop offset="1" stop-color="#161D44"/>
-            </linearGradient>
-            <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#D9F76A" stop-opacity=".9"/><stop offset="1" stop-color="#6FD7FF" stop-opacity=".35"/>
-            </linearGradient>
-            <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
-              <feGaussianBlur stdDeviation="10"/>
-            </filter>
-          </defs>
-          <ellipse cx="230" cy="215" rx="190" ry="150" fill="#6FD7FF" opacity=".07" filter="url(#soft)"/>
-          <ellipse cx="230" cy="215" rx="192" ry="118" fill="none" stroke="url(#ringGrad)" stroke-width="1.4" stroke-dasharray="5 9" transform="rotate(-14 230 215)"/>
-          <ellipse cx="230" cy="215" rx="146" ry="86" fill="none" stroke="#FFFFFF" stroke-opacity=".14" stroke-width="1" transform="rotate(18 230 215)"/>
-          <g class="float-a">
-            <rect x="44" y="96" width="132" height="46" rx="14" fill="#FFFFFF" fill-opacity=".1" stroke="#FFFFFF" stroke-opacity=".18"/>
-            <circle cx="68" cy="119" r="9" fill="#D9F76A" opacity=".9"/>
-            <text x="86" y="124" fill="#EAEEFF" font-size="14" font-weight="600">캐릭터 고정</text>
-          </g>
-          <g class="float-b">
-            <rect x="296" y="76" width="128" height="46" rx="14" fill="#FFFFFF" fill-opacity=".1" stroke="#FFFFFF" stroke-opacity=".18"/>
-            <circle cx="320" cy="99" r="9" fill="#FF7452" opacity=".95"/>
-            <text x="338" y="104" fill="#EAEEFF" font-size="14" font-weight="600">10초 숏폼</text>
-          </g>
-          <g class="float-c">
-            <rect x="30" y="272" width="150" height="46" rx="14" fill="#FFFFFF" fill-opacity=".1" stroke="#FFFFFF" stroke-opacity=".18"/>
-            <circle cx="54" cy="295" r="9" fill="#6FD7FF" opacity=".95"/>
-            <text x="72" y="300" fill="#EAEEFF" font-size="14" font-weight="600">카드뉴스 4장</text>
-          </g>
-          <g class="float-d">
-            <rect x="302" y="278" width="130" height="46" rx="14" fill="#FFFFFF" fill-opacity=".1" stroke="#FFFFFF" stroke-opacity=".18"/>
-            <circle cx="326" cy="301" r="9" fill="#DCD0FF" opacity=".95"/>
-            <text x="344" y="306" fill="#EAEEFF" font-size="14" font-weight="600">자료 요약</text>
-          </g>
-          <g class="orb">
-            <rect x="150" y="132" width="160" height="160" rx="52" fill="url(#orbGrad)" stroke="#FFFFFF" stroke-opacity=".16" stroke-width="1.5"/>
-            <path d="M186 196c0-6 5-11 11-11s11 5 11 11c0 8-11 14-11 14s-11-6-11-14z" fill="#D9F76A" opacity=".18"/>
-            <ellipse cx="205" cy="212" rx="9" ry="11" fill="#D9F76A"/>
-            <ellipse cx="255" cy="212" rx="9" ry="11" fill="#D9F76A"/>
-            <path d="M204 242c11 10 31 10 42 0" stroke="#D9F76A" stroke-width="5" fill="none" stroke-linecap="round"/>
-            <circle cx="181" cy="238" r="7" fill="#FF7452" opacity=".55"/>
-            <circle cx="279" cy="238" r="7" fill="#FF7452" opacity=".55"/>
-            <path d="M230 132v-16" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="2"/>
-            <circle cx="230" cy="112" r="5" fill="#D9F76A"/>
-          </g>
-          <g fill="#FFFFFF" opacity=".55">
-            <circle cx="118" cy="188" r="2.4"/><circle cx="352" cy="176" r="2"/><circle cx="330" cy="352" r="2.6"/><circle cx="96" cy="352" r="1.8"/>
-          </g>
-        </svg>
+      <div class="hero-art">
+        <figure class="hero-photo">
+          <img src="assets/collab_hero.webp" width="1600" height="900" alt="납득이와 뮤즈 마스코트가 어깨동무를 하고 웃는 모습" />
+          <span class="hero-badge"><img src="assets/muse-logo.svg" alt="" width="15" height="15" />Muse · 2026.12 업데이트</span>
+          <span class="hero-chip">납득이 × 뮤즈</span>
+        </figure>
       </div>
     </div>
     <div class="hero-marquee" aria-hidden="true">
@@ -628,11 +593,257 @@ Tags: 9:16, reel cover, large type, safe area top 1/4, Korean typography.</div>
     </div>
   </section>
 
+  <!-- PICKS (GLOBAL) -->
+  <section class="sec" id="picks">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow">05 · 에디터 픽</p>
+        <h2>뮤즈로 만든 이미지·영상<br>픽 10선</h2>
+        <p class="sec-desc">공개 갤러리와 데모에서 눈에 띈 작품 10개. "이런 장면까지 되나"를 먼저 보고, 아래 프롬프트로 내 것으로 바꿔 보세요.</p>
+      </div>
+
+      <div class="mascot-note">
+        <img src="assets/muse_mascot.webp" alt="뮤즈 마스코트" />
+        <p><b>읽어 주세요</b> — 공식 'TOP 10' 순위는 존재하지 않아요. 공개된 작품 중 인상적인 것을 고른 큐레이션이고, 번호는 소개 순서일 뿐입니다. 카드의 그림은 각 장면을 표현한 <b>대표 이미지</b>이며, 원본은 카드 아래 출처 링크에서 직접 확인할 수 있어요.</p>
+      </div>
+
+      <div class="pick-grid">
+        <article class="pick">
+          <div class="pick-media">
+            <img src="assets/pick01_koi.webp" width="760" height="428" alt="에메랄드빛 동굴 샘에서 빛나는 잉어들이 헤엄치는 장면을 표현한 대표 이미지" loading="lazy" />
+            <span class="pick-no">1</span>
+          </div>
+          <div class="pick-body">
+            <div class="pick-tags"><span class="tagk" data-kind="영상">영상</span><span class="pick-by">만든 사람 · @hanagekkou</span></div>
+            <h3>에메랄드 동굴의 빛나는 잉어<span>Glowing koi spring in an emerald cavern</span></h3>
+            <p>동굴 샘에서 빛나는 잉어가 헤엄치는 몽환적인 장면. 물빛과 반사광 표현이 돋보입니다.</p>
+            <a class="pick-src" href="https://museaivideo.org/" target="_blank" rel="noopener">출처 · museaivideo.org 갤러리 →</a>
+          </div>
+        </article>
+
+        <article class="pick">
+          <div class="pick-media">
+            <img src="assets/pick02_stairwell.webp" width="760" height="428" alt="실내 계단이 숲속 발코니 풍경으로 이어지는 전환 장면을 표현한 대표 이미지" loading="lazy" />
+            <span class="pick-no">2</span>
+          </div>
+          <div class="pick-body">
+            <div class="pick-tags"><span class="tagk" data-kind="영상">영상</span><span class="pick-by">만든 사람 · @hellsing00fl</span></div>
+            <h3>계단에서 숲속 발코니로<span>Stairwell phone footage to woodland balcony</span></h3>
+            <p>휴대폰으로 찍은 듯한 계단 장면이 숲속 발코니로 자연스럽게 이어지는 전환. 일상 촬영과 판타지를 잇는 연출이 재미있어요.</p>
+            <a class="pick-src" href="https://museaivideo.org/" target="_blank" rel="noopener">출처 · museaivideo.org 갤러리 →</a>
+          </div>
+        </article>
+
+        <article class="pick">
+          <div class="pick-media">
+            <img src="assets/pick03_umbrella.webp" width="760" height="428" alt="비 오는 날 우산 하나를 둘이 나눠 쓰는 1인칭 시점을 표현한 대표 이미지" loading="lazy" />
+            <span class="pick-no">3</span>
+          </div>
+          <div class="pick-body">
+            <div class="pick-tags"><span class="tagk" data-kind="영상">영상</span><span class="pick-by">museaivideo.org 갤러리</span></div>
+            <h3>빗속 우산 공유 POV<span>Sharing one umbrella in the rain, POV</span></h3>
+            <p>우산 하나를 둘이 나눠 쓰는 순간을 1인칭으로 담았습니다. 가까운 거리감과 빗소리 같은 분위기가 살아 있어요.</p>
+            <a class="pick-src" href="https://museaivideo.org/" target="_blank" rel="noopener">출처 · museaivideo.org 갤러리 →</a>
+          </div>
+        </article>
+
+        <article class="pick">
+          <div class="pick-media">
+            <img src="assets/pick04_wolf.webp" width="760" height="428" alt="뮤즈가 디자인한 늑대 아바타 Wolfred를 표현한 대표 이미지" loading="lazy" />
+            <span class="pick-no">4</span>
+          </div>
+          <div class="pick-body">
+            <div class="pick-tags"><span class="tagk" data-kind="이미지">이미지 · 캐릭터</span><span class="pick-by">만든 사람 · Alex Volkov @altryne</span></div>
+            <h3>뮤즈가 직접 만든 아바타<span>Muse designs its own avatar, Wolfred</span></h3>
+            <p>뮤즈에게 자기 모습을 상상하게 해 'Wolfred'라는 캐릭터를 만든 사례. 캐릭터 시트와 표정 변형까지 한 번에 뽑았습니다.</p>
+            <a class="pick-src" href="https://shipwithmuse.live/" target="_blank" rel="noopener">출처 · shipwithmuse.live 사례 모음 →</a>
+          </div>
+        </article>
+
+        <article class="pick">
+          <div class="pick-media">
+            <img src="assets/pick05_desk.webp" width="760" height="428" alt="노트북과 카메라가 있는 콘텐츠 제작 작업 공간을 표현한 대표 이미지" loading="lazy" />
+            <span class="pick-no">5</span>
+          </div>
+          <div class="pick-body">
+            <div class="pick-tags"><span class="tagk" data-kind="영상">영상</span><span class="pick-by">만든 사람 · BeefyDan @B33fyDan</span></div>
+            <h3>콘텐츠 제작 과정을 보여주는 영상<span>How I make content with Muse</span></h3>
+            <p>뮤즈로 콘텐츠를 만드는 과정을 그대로 보여주는 설명 영상. 처음 쓰는 사람이 따라 하기 좋은 실전 예시예요.</p>
+            <a class="pick-src" href="https://shipwithmuse.live/" target="_blank" rel="noopener">출처 · shipwithmuse.live 사례 모음 →</a>
+          </div>
+        </article>
+
+        <article class="pick">
+          <div class="pick-media">
+            <img src="assets/pick06_sketchbook.webp" width="760" height="428" alt="스케치북에서 캐릭터가 튀어나오는 애니메이션 실험을 표현한 대표 이미지" loading="lazy" />
+            <span class="pick-no">6</span>
+          </div>
+          <div class="pick-body">
+            <div class="pick-tags"><span class="tagk" data-kind="영상">영상 · 애니메이션</span><span class="pick-by">만든 사람 · Shashank Jain @smjain</span></div>
+            <h3>짧은 애니메이션 실험<span>Stop-motion style sketchbook</span></h3>
+            <p>그림을 움직이는 영상으로 바꾸는 창작 실험. 정지 이미지 몇 장이면 컷 애니메이션 느낌을 낼 수 있다는 걸 보여줍니다.</p>
+            <a class="pick-src" href="https://shipwithmuse.live/" target="_blank" rel="noopener">출처 · shipwithmuse.live 사례 모음 →</a>
+          </div>
+        </article>
+
+        <article class="pick">
+          <div class="pick-media">
+            <img src="assets/pick07_demo.webp" width="760" height="428" alt="우주비행사, 판다 새끼, 티라미수, 레몬을 네 장면으로 나눈 데모 썸네일" loading="lazy" />
+            <span class="pick-no">7</span>
+          </div>
+          <div class="pick-body">
+            <div class="pick-tags"><span class="tagk" data-kind="데모">데모</span><span class="pick-by">만든 곳 · Meta 공식</span></div>
+            <h3>우주비행사부터 티라미수까지<span>Image &amp; Video demo showcase</span></h3>
+            <p>한 번에 여러 질감과 장면을 보여주는 공식 쇼케이스. 같은 도구로 사진 같은 질감과 일러스트를 오가는 폭을 확인할 수 있어요.</p>
+            <a class="pick-src" href="https://muse.ai/" target="_blank" rel="noopener">출처 · muse.ai 공식 페이지 →</a>
+          </div>
+        </article>
+
+        <article class="pick">
+          <div class="pick-media">
+            <img src="assets/pick08_cat.webp" width="760" height="428" alt="주방 카운터 위에서 간식 단지를 노리는 주황 고양이를 표현한 대표 이미지" loading="lazy" />
+            <span class="pick-no">8</span>
+          </div>
+          <div class="pick-body">
+            <div class="pick-tags"><span class="tagk" data-kind="영상">영상</span><span class="pick-by">createmyaivideo.com 갤러리</span></div>
+            <h3>주황 고양이의 카운터 습격<span>Orange cat's counter heist</span></h3>
+            <p>간식 단지를 노리는 고양이의 유쾌한 한 장면. 동물의 움직임과 코믹한 타이밍이 짧은 영상에 잘 담겼습니다.</p>
+            <a class="pick-src" href="https://createmyaivideo.com/" target="_blank" rel="noopener">출처 · createmyaivideo.com →</a>
+          </div>
+        </article>
+
+        <article class="pick">
+          <div class="pick-media">
+            <img src="assets/pick09_japandi.webp" width="760" height="428" alt="밝은 우드와 베이지 톤으로 꾸민 Japandi 스타일 거실을 표현한 대표 이미지" loading="lazy" />
+            <span class="pick-no">9</span>
+          </div>
+          <div class="pick-body">
+            <div class="pick-tags"><span class="tagk" data-kind="이미지">이미지</span><span class="pick-by">okai.uz 'Made with Muse Image' 갤러리</span></div>
+            <h3>Japandi 방과 제품 사진<span>Interior · illustration · studio product</span></h3>
+            <p>인테리어 사진, 사진을 플랫 일러스트로 바꾼 작업, 스튜디오 제품 사진까지. 실무에 바로 쓰는 이미지 사례 모음입니다.</p>
+            <a class="pick-src" href="https://okai.uz/" target="_blank" rel="noopener">출처 · okai.uz Muse Image 갤러리 →</a>
+          </div>
+        </article>
+
+        <article class="pick">
+          <div class="pick-media">
+            <img src="assets/pick10_matcha.webp" width="760" height="428" alt="카페 테이블 위 아이스 말차 라떼를 표현한 대표 이미지" loading="lazy" />
+            <span class="pick-no">10</span>
+          </div>
+          <div class="pick-body">
+            <div class="pick-tags"><span class="tagk" data-kind="이미지">이미지 · 영상</span><span class="pick-by">musevideo.site 쇼케이스</span></div>
+            <h3>말차 라떼, 절벽 하이커, 빈티지 잡지<span>Three looks, one tool</span></h3>
+            <p>먹음직스러운 음료 클로즈업, 절벽 위 하이커의 풍경, 빈티지 잡지 편집까지. 같은 도구로 전혀 다른 분위기를 내는 법을 보여줍니다.</p>
+            <a class="pick-src" href="https://musevideo.site/" target="_blank" rel="noopener">출처 · musevideo.site 쇼케이스 →</a>
+          </div>
+        </article>
+      </div>
+
+      <p class="pick-note"><b>함께 보면 좋은 작품</b> — createmyaivideo.com의 ‘First snow, warm hands’와 ‘Harbor town walk at golden hour’도 같은 갤러리에서 볼 수 있어요. 내 프롬프트로 비슷한 장면을 만들었다면, <a href="#join" style="color:var(--muse);font-weight:800">아래 참여 섹션</a>에서 소개해 드립니다.</p>
+    </div>
+  </section>
+
+  <!-- KOREA PICKS -->
+  <section class="sec sec-tint" id="korea">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow">06 · 국내 작품</p>
+        <h2>한국어로 시켜도<br>이만큼 나옵니다</h2>
+        <p class="sec-desc">납득이(@nabdeuk_ai)가 직접 만들어 X에 올린 작업물 중 셋을 골랐습니다. 어떤 도구를 섞었는지보다 <b>어떻게 묶었는지</b>를 보세요.</p>
+      </div>
+
+      <div class="kr-grid">
+        <article class="kr">
+          <div class="kr-media">
+            <img src="assets/kr_webtoon1.webp" width="700" height="875" alt="일론 머스크 제국의 기원 1화 웹툰 커버 이미지" loading="lazy" />
+          </div>
+          <div class="kr-body">
+            <div class="pick-tags"><span class="tagk" data-kind="이미지">웹툰 8컷</span><span class="kr-meta">2026-12-05</span></div>
+            <h3>일론 머스크, 제국의 기원 1화</h3>
+            <p>왕따 당하던 소년이 화성을 꿈꾸기까지. 8컷에 한 사건씩 담아 시리즈의 1화를 세웠습니다.</p>
+            <p class="kr-point"><b>포인트</b> — 인물 설명은 글로, 장면은 컷으로. 1화에서 정한 얼굴과 톤을 2화에서 그대로 다시 씁니다.</p>
+            <a class="pick-src" href="https://x.com/nabdeuk_ai/status/2129096699859931168" target="_blank" rel="noopener">X 원문 보기 →</a>
+          </div>
+        </article>
+
+        <article class="kr">
+          <div class="kr-media">
+            <img src="assets/kr_webtoon2.webp" width="700" height="875" alt="일론 머스크 제국의 기원 2화 웹툰 표지 이미지" loading="lazy" />
+          </div>
+          <div class="kr-body">
+            <div class="pick-tags"><span class="tagk" data-kind="이미지">웹툰 8컷</span><span class="kr-meta">2026-12-06</span></div>
+            <h3>일론 머스크, 제국의 기원 2화</h3>
+            <p>학교를 세 번 옮긴 소년의 복도. 같은 인물·같은 색으로 2화를 이어 붙였습니다.</p>
+            <p class="kr-point"><b>포인트</b> — 캐릭터 고정은 1화 이미지를 첨부하고 "이 인물 그대로, 장면만" 한 줄이면 됩니다.</p>
+            <a class="pick-src" href="https://x.com/nabdeuk_ai/status/2129501365894520985" target="_blank" rel="noopener">X 원문 보기 →</a>
+          </div>
+        </article>
+
+        <article class="kr">
+          <div class="kr-media">
+            <img src="assets/kr_ai.webp" width="540" height="1170" alt="AI 비서 매칭 앱 화면을 담은 게시물 이미지" loading="lazy" />
+          </div>
+          <div class="kr-body">
+            <div class="pick-tags"><span class="tagk" data-kind="이미지">앱 캐러셀 8장</span><span class="kr-meta">2026-12-08</span></div>
+            <h3>AI 비서 매칭 앱 소개</h3>
+            <p>16종 AI 비서를 조건으로 걸러 순위로 보여주는 앱. 화면 8장을 한 게시물로 묶어 소개했습니다.</p>
+            <p class="kr-point"><b>포인트</b> — 카드뉴스 4장 세트를 두 번 돌리면 8장 캐러셀. 첫 장만 후킹, 나머지는 기능 순서대로.</p>
+            <a class="pick-src" href="https://x.com/nabdeuk_ai/status/2130227191141281860" target="_blank" rel="noopener">X 원문 보기 →</a>
+          </div>
+        </article>
+      </div>
+
+      <p class="pick-note">세 작품은 뮤즈만으로 만든 것일 수도, 다른 도구를 섞은 것일 수도 있어요. 그래서 도구 이름 대신 <b>구성 방식</b>만 적었습니다. 링크를 누르면 실제 게시물에서 전체 컷을 볼 수 있어요.</p>
+    </div>
+  </section>
+
+  <!-- JOIN / INVITE -->
+  <section class="sec sec-dark" id="join">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow light">08 · 참여</p>
+        <h2>여러분의 뮤즈 작품을<br>이 페이지에 소개합니다</h2>
+        <p class="sec-desc light">뮤즈로 이미지나 영상을 만들었다면, X에 올리고 멘션 한 번이면 됩니다. 매주 골라서 작품 링크와 함께 소개해 드려요.</p>
+      </div>
+
+      <div class="join">
+        <div class="join-card">
+          <h3>참여는 X에서, 딱 세 단계</h3>
+          <p>잘 만든 작품만 소개하는 게 아니라, <b>어떤 프롬프트로 만들었는지</b>를 같이 남겨 주시면 더 많은 사람에게 도움이 됩니다.</p>
+          <ol class="join-steps">
+            <li><b>뮤즈로 만들기</b> — 이미지 한 장도, 10초 영상도 좋아요. 이 페이지의 프롬프트를 써도 됩니다.</li>
+            <li><b>X에 올리고 <a href="https://x.com/nabdeuk_ai" target="_blank" rel="noopener" style="color:#D9F76A">@nabdeuk_ai</a> 멘션</b> — 어떤 프롬프트였는지 한 줄 적어 주세요.</li>
+            <li><b>매주 업데이트 기다리기</b> — 고른 작품은 이 섹션에 원문 링크와 함께 올라갑니다.</li>
+          </ol>
+
+          <div class="invite">
+            <span class="invite-k">INVITE CODE</span>
+            <span class="invite-code" id="inviteCode">AHDNI2</span>
+            <button class="btn btn-lime btn-sm" data-copy="#inviteCode" data-copy-msg="초대코드를 복사했어요.">코드 복사</button>
+          </div>
+          <p style="margin-top:12px;font-size:12.5px;color:#A9B6D8;line-height:1.7">
+            아직 뮤즈를 시작하지 않았다면 <a href="https://muse.ai/join" target="_blank" rel="noopener" style="color:#fff;text-decoration:underline;text-underline-offset:3px">muse.ai/join</a>에서 가입한 뒤,
+            앱 <b>설정 → Redeem token</b>(웹은 설정 → 일반 → 사용량 → Redeem invite code)에 코드를 넣으면 됩니다. 가입 후 48시간 안에 입력해 주세요.
+          </p>
+
+          <div class="open-list">
+            <span>미국</span><span>캐나다</span><span>일본</span><span>싱가포르</span><span>멕시코</span><span>호주</span><span>영국</span><span>브라질</span><span>EU</span>
+          </div>
+          <p class="open-none">한국은 아직 정식 출시 전입니다 · 날짜 미정 (2026-12-09 확인)</p>
+        </div>
+
+        <div class="join-photo">
+          <img src="assets/collab_cheer.webp" width="1200" height="675" alt="납득이와 뮤즈 마스코트가 함께 응원하는 모습" loading="lazy" />
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- TEST -->
   <section class="sec" id="test">
     <div class="wrap">
       <div class="sec-head">
-        <p class="eyebrow">05 · 3분 테스트</p>
+        <p class="eyebrow">07 · 3분 테스트</p>
         <h2>나한테 맞는<br>뮤즈 워크플로우는?</h2>
         <p class="sec-desc">네 개만 고르면 끝. 결과에서 바로 쓸 시작 프롬프트까지 드립니다.</p>
       </div>
@@ -665,7 +876,7 @@ Tags: 9:16, reel cover, large type, safe area top 1/4, Korean typography.</div>
   <section class="sec sec-dark" id="more">
     <div class="wrap">
       <div class="sec-head">
-        <p class="eyebrow light">06 · 더 깊이</p>
+        <p class="eyebrow light">09 · 더 깊이</p>
         <h2>이 페이지를 만든 사람</h2>
         <p class="sec-desc light">납득이 AI 연구소는 AI 도구를 실제 업무에 넣어 쓰면서 얻은 것만 정리합니다. 뮤즈 외에 그록·제미나이 분업, X 운영, 자동화 기록도 같은 방식으로 쌓고 있어요.</p>
       </div>
@@ -693,7 +904,7 @@ Tags: 9:16, reel cover, large type, safe area top 1/4, Korean typography.</div>
   <section class="sec" id="faq">
     <div class="wrap narrow">
       <div class="sec-head">
-        <p class="eyebrow">07 · 자주 묻는 것</p>
+        <p class="eyebrow">10 · 자주 묻는 것</p>
         <h2>물어보기 전에<br>정리해 봤습니다</h2>
       </div>
       <div class="faq">
@@ -731,7 +942,7 @@ Tags: 9:16, reel cover, large type, safe area top 1/4, Korean typography.</div>
   <div class="wrap foot-in">
     <div>
       <p class="foot-brand">뮤즈 사용설명서 <span>MUSE PLAYBOOK</span></p>
-      <p class="foot-note">비공식 안내 · 2026.12.09 확인 · Meta와 무관합니다.</p>
+      <p class="foot-note">2026.12.09 확인 · 납득이 AI 연구소</p>
     </div>
     <div class="foot-links">
       <a href="https://x.com/nabdeuk_ai" target="_blank" rel="noopener">X @nabdeuk_ai</a>
@@ -739,7 +950,7 @@ Tags: 9:16, reel cover, large type, safe area top 1/4, Korean typography.</div>
       <a href="#top">맨 위로</a>
     </div>
   </div>
-  <p class="foot-fine">제작 납득이 AI 연구소 · 프롬프트는 자유롭게 쓰되 결과물의 권리는 원 도구의 약관을 따릅니다.</p>
+  <p class="foot-fine">이 페이지는 Meta·Muse의 공식 사이트가 아니라, 납득이(@nabdeuk_ai)가 실제 사용 기록으로 만든 비공식 실전 가이드입니다. Muse 로고와 마스코트는 Meta의 자산이며 소개 목적으로만 사용했습니다. · 프롬프트는 자유롭게 쓰되 결과물의 권리는 원 도구의 약관을 따릅니다.</p>
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

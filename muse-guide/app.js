@@ -17,8 +17,8 @@
   }
 
   /* ---------- copy ---------- */
-  function copyText(text) {
-    var done = function () { toast("복사했어요. 뮤즈에 붙여 넣으세요!"); };
+  function copyText(text, msg) {
+    var done = function () { toast(msg || "복사했어요. 뮤즈에 붙여 넣으세요!"); };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done).catch(function () { fallback(text, done); });
     } else {
@@ -44,7 +44,7 @@
     var box = sel === ".prompt" ? btn.closest(".tpl").querySelector(".prompt") : $(sel);
     if (!box) return;
     var text = box.dataset.copyText || box.textContent;
-    copyText(text.trim());
+    copyText(text.trim(), btn.getAttribute("data-copy-msg"));
   });
 
   /* ---------- template open / close ---------- */
@@ -339,4 +339,76 @@
       );
     });
   }
+
+  /* ---------- visitor counter (TODAY / TOTAL) ---------- */
+  (function () {
+    var badge = $("#visitBadge");
+    if (!badge) return;
+    var todayEl = $("#visitToday");
+    var totalEl = $("#visitTotal");
+    var NS = "nabdeuk-muse-guide";
+    var API = "https://abacus.jasoncameron.dev";
+    var FLAG = "mg_visit_session_v1";
+    var CACHE = "mg_visit_cache_v1";
+
+    function kstDay() {
+      var now = new Date();
+      var kst = new Date(now.getTime() + (now.getTimezoneOffset() + 540) * 60000);
+      var m = kst.getMonth() + 1, d = kst.getDate();
+      return "d-" + kst.getFullYear() + (m < 10 ? "0" + m : m) + (d < 10 ? "0" + d : d);
+    }
+    function fmt(n) {
+      return (typeof n === "number" && isFinite(n)) ? n.toLocaleString("ko-KR") : "—";
+    }
+    function paint(today, total) {
+      if (todayEl && typeof today === "number") todayEl.textContent = fmt(today);
+      if (totalEl && typeof total === "number") totalEl.textContent = fmt(total);
+      badge.dataset.state = "ready";
+    }
+    function cached() {
+      try {
+        var c = JSON.parse(localStorage.getItem(CACHE) || "null");
+        if (c && c.day === kstDay() && typeof c.v === "number") paint(c.v, c.total);
+      } catch (e) {}
+    }
+    function call(mode, key) {
+      var ctrl = window.AbortController ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 5000) : null;
+      return fetch(API + "/" + mode + "/" + NS + "/" + key, {
+        cache: "no-store",
+        signal: ctrl ? ctrl.signal : undefined,
+        headers: { "Accept": "application/json" }
+      }).then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      }).then(function (j) {
+        if (timer) clearTimeout(timer);
+        if (typeof j.value !== "number") throw new Error("bad payload");
+        return j.value;
+      }).catch(function (e) {
+        if (timer) clearTimeout(timer);
+        throw e;
+      });
+    }
+
+    cached();
+
+    var firstVisit = false;
+    try {
+      firstVisit = !sessionStorage.getItem(FLAG);
+      if (firstVisit) sessionStorage.setItem(FLAG, "1");
+    } catch (e) { firstVisit = true; }
+
+    var mode = firstVisit ? "hit" : "get";
+    var day = kstDay();
+    Promise.all([call(mode, day), call(mode, "total")]).then(function (v) {
+      paint(v[0], v[1]);
+      try { localStorage.setItem(CACHE, JSON.stringify({ day: day, v: v[0], total: v[1] })); } catch (e) {}
+    }).catch(function () {
+      if (!localStorage.getItem(CACHE)) {
+        badge.dataset.state = "error";
+        badge.title = "방문자 수를 불러오지 못했어요";
+      }
+    });
+  })();
 })();
