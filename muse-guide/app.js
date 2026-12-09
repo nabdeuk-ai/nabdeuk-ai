@@ -371,7 +371,7 @@
         if (c && c.day === kstDay() && typeof c.v === "number") paint(c.v, c.total);
       } catch (e) {}
     }
-    function call(mode, key) {
+    function once(mode, key) {
       var ctrl = window.AbortController ? new AbortController() : null;
       var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 5000) : null;
       return fetch(API + "/" + mode + "/" + NS + "/" + key, {
@@ -379,15 +379,20 @@
         signal: ctrl ? ctrl.signal : undefined,
         headers: { "Accept": "application/json" }
       }).then(function (r) {
+        if (timer) clearTimeout(timer);
         if (!r.ok) throw new Error("HTTP " + r.status);
         return r.json();
       }).then(function (j) {
-        if (timer) clearTimeout(timer);
         if (typeof j.value !== "number") throw new Error("bad payload");
         return j.value;
-      }).catch(function (e) {
-        if (timer) clearTimeout(timer);
-        throw e;
+      });
+    }
+    function call(mode, key) {
+      return once(mode, key).catch(function () {
+        // A brand-new key can answer 404 on the very first simultaneous hit.
+        return new Promise(function (res) { setTimeout(res, 350); })
+          .then(function () { return once("hit", key); })
+          .catch(function () { return once("get", key); });
       });
     }
 
@@ -401,14 +406,22 @@
 
     var mode = firstVisit ? "hit" : "get";
     var day = kstDay();
-    Promise.all([call(mode, day), call(mode, "total")]).then(function (v) {
-      paint(v[0], v[1]);
-      try { localStorage.setItem(CACHE, JSON.stringify({ day: day, v: v[0], total: v[1] })); } catch (e) {}
-    }).catch(function () {
-      if (!localStorage.getItem(CACHE)) {
+    Promise.allSettled([call(mode, day), call(mode, "total")]).then(function (res) {
+      var today = res[0].status === "fulfilled" ? res[0].value : null;
+      var total = res[1].status === "fulfilled" ? res[1].value : null;
+      if (today === null && total === null) {
         badge.dataset.state = "error";
         badge.title = "방문자 수를 불러오지 못했어요";
+        return;
       }
+      if (today !== null) todayEl && (todayEl.textContent = fmt(today));
+      if (total !== null) totalEl && (totalEl.textContent = fmt(total));
+      badge.dataset.state = "ready";
+      try {
+        if (today !== null && total !== null) {
+          localStorage.setItem(CACHE, JSON.stringify({ day: day, v: today, total: total }));
+        }
+      } catch (e) {}
     });
   })();
 })();
