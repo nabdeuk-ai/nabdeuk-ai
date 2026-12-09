@@ -716,7 +716,8 @@ svg{ display:block; }
 .open-none{ font-size:12px; color:#FFC9B8; font-weight:700; margin-top:10px; }
 
 /* ---- footer ---- */
-.foot-fine a{ color:#8E9AC0; text-decoration:underline; text-underline-offset:2px; }
+.foot-fine{ color:#7E88AC; }
+.foot-fine a{ color:#A7B2D4; text-decoration:underline; text-underline-offset:2px; }
 .foot-cta{ margin-top:10px; }
 
 @media (max-width: 1024px){
