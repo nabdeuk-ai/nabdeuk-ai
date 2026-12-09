@@ -765,7 +765,7 @@ svg{ display:block; }
   position:relative; margin:30px 0 0; border-radius:24px; overflow:hidden;
   border:1px solid var(--line); box-shadow:var(--shadow); background:#0E1220;
 }
-.photo-band img{ width:100%; display:block; aspect-ratio:16/6; object-fit:cover; object-position:center 30%; }
+.photo-band img{ width:100%; height:auto; display:block; aspect-ratio:16/6; object-fit:cover; object-position:center 30%; }
 .photo-band figcaption{
   position:absolute; left:0; right:0; bottom:0; padding:44px 26px 20px; color:#fff;
   background:linear-gradient(180deg, rgba(8,12,30,0) 0%, rgba(8,12,30,.55) 45%, rgba(8,12,30,.88) 100%);
