@@ -454,7 +454,7 @@ svg{ display:block; }
 }
 .link-card:hover{ background:rgba(255,255,255,.1); transform:translateY(-3px); border-color:rgba(217,247,106,.5); }
 .link-k{ font-size:10px; font-weight:800; letter-spacing:.16em; color:var(--lime); }
-.link-card b{ font-size:15.5px; letter-spacing:-.03em; }
+.link-card b{ font-size:15.5px; letter-spacing:-.03em; word-break:keep-all; }
 .link-card small{ font-size:12px; color:#A6B2D4; line-height:1.55; }
 .link-card .arrow{ position:absolute; top:16px; right:16px; color:#7E8CB4; }
 .link-card .arrow svg{ width:12px; height:12px; }

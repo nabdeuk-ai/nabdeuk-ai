@@ -3,7 +3,7 @@
 메타 뮤즈(Meta Muse)를 실제로 써 본 기록으로 만든 **비공식 실전 가이드** 정적 웹페이지.
 v2(2026-12-09)에서 공식 로고·방문자 카운터·이미지/영상 픽 10선·국내 작품 3선·납득이×뮤즈 콜라주 일러스트를 더했습니다.
 
-- 제작: 납득이 AI 연구소 (@nabdeuk_ai) · 2026-12-09
+- 제작: 납득이 | 쉬운 AI 연구소 (@nabdeuk_ai) · 2026-12-09
 - 공개 주소: https://nabdeuk-ai.github.io/nabdeuk-ai/muse-guide/
 - 배포 위치: GitHub `nabdeuk-ai/nabdeuk-ai` 리포 `muse-guide/` · GitHub Pages(branch `main`, `/ (root)`)
 - 의존성: 없음. 빌드 없음. HTML/CSS/JS 3파일 + 이미지 16장(WebP, 총 750KB) + Pretendard CDN
@@ -52,6 +52,12 @@ v2(2026-12-09)에서 공식 로고·방문자 카운터·이미지/영상 픽 10
   - AI 비서 매칭 `status/2130227191141281860` (2026-12-08 18:05, 8장)
 - 글로벌 픽 출처 5곳 HTTP 200 확인: museaivideo.org · shipwithmuse.live · createmyaivideo.com · okai.uz · musevideo.site
 - 픽 카드 그림은 모두 새로 생성한 대표 이미지이며, 원작자 이미지를 복제하지 않았습니다.
+
+## 수익 퍼널 카드
+
+`index.html`의 `.links` 5장 — X · 굼로드(영문 스토어, `nabdeuk.gumroad.com`) · 크티 · 퍼블리 1호 · 유튜브.
+리틀리(`litt.ly/nabdeuk`)는 판매자 정보(이름·연락처·주소)가 공개 노출되어 2026-12-09 제거했습니다(재추가 금지).
+브랜드 표기는 **`납득이 | 쉬운 AI 연구소`**로 통일(본문·메타·JSON-LD·푸터·공유 카드).
 
 ## 검증 (2026-12-09 실서버)
 
