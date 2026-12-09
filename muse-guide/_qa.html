@@ -1,10 +1,9 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>QA frames</title>
-<style>body{margin:0;background:#222;display:flex;gap:24px;padding:24px;font-family:sans-serif}
-.frame{background:#fff;border-radius:8px;overflow:hidden}
-.m{width:390px;height:844px;border:0}
-.d{width:1440px;height:900px;border:0;transform-origin:top left}
-.wrap{zoom:.62}
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>QA viewport frames</title>
+<style>html,body{margin:0;padding:0;background:#0b0f22;height:100%;overflow:hidden}
+iframe{position:absolute;top:0;border:0;background:#fff}
+#d{left:0;width:1440px;height:900px}
+#m{left:1450px;width:390px;height:844px}
 </style></head><body>
-<div class="frame"><iframe class="m" src="index.html"></iframe></div>
-<div class="frame wrap"><iframe class="d" src="index.html"></iframe></div>
+<iframe id="d" src="index.html" scrolling="no" title="desktop 1440x900"></iframe>
+<iframe id="m" src="index.html" scrolling="no" title="mobile 390x844"></iframe>
 </body></html>
