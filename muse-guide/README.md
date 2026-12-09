@@ -18,7 +18,7 @@ v2(2026-12-09)에서 공식 로고·방문자 카운터·이미지/영상 픽 10
 | `assets/muse-logo.svg` | muse.ai 공식 로고(공식 배포 SVG, 소개 목적) |
 | `assets/*.webp` | 납득이×뮤즈 콜라주 5종 + 뮤즈 마스코트 1종 + 픽 대표 이미지 10종 |
 | `assets/src/` | 원본 PNG와 X 게시물 이미지(용량 큰 원본, 배포에는 미포함) |
-| `og.png` | X·블로그 공유 카드 1200×630 |
+| `og.png` · `og-v2.png` | X·블로그 공유 카드 1200×630 (납득이×뮤즈 일러스트판). 현재 메타는 X 캐시 우회용 `og-v2.png`를 가리킴 |
 | `live_desktop_v2.png` · `live_mobile_v2.png` | 실서버 1440×900 / 390×844 캡처 |
 | `qa_frames`(삭제됨) | 뷰포트 검증용 임시 페이지(Jekyll 제외 회피 위해 `qa-frames.html`) |
 
