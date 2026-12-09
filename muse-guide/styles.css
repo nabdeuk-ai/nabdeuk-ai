@@ -761,6 +761,7 @@ svg{ display:block; }
 }
 
 /* ---- photo band (섹션 전환 이미지) ---- */
+figure{ margin:0; }
 .photo-band{
   position:relative; margin:30px 0 0; border-radius:24px; overflow:hidden;
   border:1px solid var(--line); box-shadow:var(--shadow); background:#0E1220;
