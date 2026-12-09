@@ -747,3 +747,13 @@ svg{ display:block; }
   .join-card{ padding:20px 18px; }
   .invite-code{ font-size:19px; }
 }
+
+/* nav collapse before it crowds the header */
+@media (min-width: 1025px) and (max-width: 1180px){
+  .nav{ display:none; }
+  .menu-btn{ display:block; }
+  .mobile-nav{ display:none; border-top:1px solid var(--line-2); background:#fff; padding:8px 20px 14px; }
+  .mobile-nav.open{ display:grid; gap:2px; }
+  .mobile-nav a{ padding:11px 8px; font-size:15px; font-weight:600; border-radius:10px; }
+  .mobile-nav a:hover{ background:#F4F6FB; }
+}
