@@ -1394,10 +1394,12 @@ function update(dt) {
 
 /* ------------------------------------------------------------------ render */
 function render(dt) {
-  HOTS = [];
-  HOVER = null;
+  /* v2.1 — hover is resolved against the hotspots the previous frame drew;
+     clearing the list first made every hover state (and the symbol tooltip)
+     dead code in v2.0. */
   const h = hitTest(MOUSE);
   HOVER = h ? h.id : null;
+  HOTS = [];
   canvas.style.cursor = h ? 'pointer' : 'default';
   if (h && h.sym) {
     UI.tip = { sym: h.sym, x: MODE === 'phone' ? W / 2 : MOUSE.x + 16, y: MOUSE.y };
