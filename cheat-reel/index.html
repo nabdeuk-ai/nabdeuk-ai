@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CHEAT REEL — RIG YOUR OWN LUCK</title>
+<style>
+  @font-face{font-family:'Cinzel';src:url('fonts/Cinzel-900.ttf') format('truetype');font-weight:900;font-display:swap;}
+  @font-face{font-family:'Cinzel';src:url('fonts/Cinzel-700.ttf') format('truetype');font-weight:700;font-display:swap;}
+  @font-face{font-family:'Rajdhani';src:url('fonts/Rajdhani-3.ttf') format('truetype');font-weight:700;font-display:swap;}
+  @font-face{font-family:'Rajdhani';src:url('fonts/Rajdhani-2.ttf') format('truetype');font-weight:600;font-display:swap;}
+  @font-face{font-family:'Rajdhani';src:url('fonts/Rajdhani-1.ttf') format('truetype');font-weight:500;font-display:swap;}
+  @font-face{font-family:'PxFont';src:url('fonts/PressStart2P.ttf') format('truetype');font-weight:400;font-display:swap;}
+  @font-face{font-family:'NotoKR';src:url('fonts/NotoKR-400.ttf') format('truetype');font-weight:400;font-display:swap;}
+  @font-face{font-family:'NotoKR';src:url('fonts/NotoKR-700.ttf') format('truetype');font-weight:700;font-display:swap;}
+  @font-face{font-family:'NotoJP';src:url('fonts/NotoJP-400.ttf') format('truetype');font-weight:400;font-display:swap;}
+  @font-face{font-family:'NotoJP';src:url('fonts/NotoJP-700.ttf') format('truetype');font-weight:700;font-display:swap;}
+  @font-face{font-family:'NotoSC';src:url('fonts/NotoSC-400.ttf') format('truetype');font-weight:400;font-display:swap;}
+  @font-face{font-family:'NotoSC';src:url('fonts/NotoSC-700.ttf') format('truetype');font-weight:700;font-display:swap;}
+  html,body{margin:0;padding:0;height:100%;background:#000;overflow:hidden;}
+  body{display:flex;align-items:center;justify-content:center;}
+  canvas{display:block;background:#000;image-rendering:auto;touch-action:none;}
+  #boot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+        color:#8fd8ff;font:600 13px 'Rajdhani',sans-serif;letter-spacing:.4em;background:#04060d;}
+  #boot.hide{display:none;}
+</style>
+</head>
+<body>
+<div id="boot">LOADING REELS…</div>
+<canvas id="game" width="1280" height="720"></canvas>
+<script src="js/kit.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

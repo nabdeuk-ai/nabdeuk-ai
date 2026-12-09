@@ -1,0 +1,50 @@
+{
+  "ko": {
+    "family": "NotoKR",
+    "faces": [
+      {
+        "weight": 400,
+        "file": "NotoKR-400.ttf",
+        "bytes": 58008
+      },
+      {
+        "weight": 700,
+        "file": "NotoKR-700.ttf",
+        "bytes": 58008
+      }
+    ],
+    "chars": 405
+  },
+  "ja": {
+    "family": "NotoJP",
+    "faces": [
+      {
+        "weight": 400,
+        "file": "NotoJP-400.ttf",
+        "bytes": 123112
+      },
+      {
+        "weight": 700,
+        "file": "NotoJP-700.ttf",
+        "bytes": 123112
+      }
+    ],
+    "chars": 397
+  },
+  "zh": {
+    "family": "NotoSC",
+    "faces": [
+      {
+        "weight": 400,
+        "file": "NotoSC-400.ttf",
+        "bytes": 116096
+      },
+      {
+        "weight": 700,
+        "file": "NotoSC-700.ttf",
+        "bytes": 116096
+      }
+    ],
+    "chars": 457
+  }
+}
