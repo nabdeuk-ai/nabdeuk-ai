@@ -5,23 +5,23 @@
 <script>window.__errs=[];window.addEventListener("error",function(e){window.__errs.push((e.message||"error")+" @"+(e.filename||"").split("/").pop()+":"+(e.lineno||0));});window.addEventListener("unhandledrejection",function(e){var r=e.reason;window.__errs.push("rejection: "+((r&&(r.message||r))||"unknown"));});</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>뮤즈 사용설명서 | 메타 뮤즈(Meta Muse) 잘 쓰는 법 · 프롬프트 12종 · 픽 10선</title>
-<meta name="description" content="메타의 개인 AI 에이전트 뮤즈(Meta Muse) 실전 가이드. 입문 3분, 복붙 프롬프트 12종, 이미지·영상 픽 10선, 국내 작품 3선, 3분 맞춤 테스트. 납득이 | 쉬운 AI 연구소가 직접 써 보고 정리한 비공식 페이지." />
+<meta name="description" content="2026년 12월 10일 한국 정식 서비스 오픈. 메타의 개인 AI 에이전트 뮤즈(Meta Muse) 실전 가이드 — 입문 3분, 복붙 프롬프트 12종, 이미지·영상 픽 10선, 국내 작품 3선, 3분 맞춤 테스트. 납득이 | 쉬운 AI 연구소가 직접 써 보고 정리한 비공식 페이지." />
 <meta name="theme-color" content="#141B3C" />
 <meta property="og:title" content="뮤즈 사용설명서 | 메타 뮤즈 잘 쓰는 법" />
-<meta property="og:description" content="입문 3분 + 복붙 프롬프트 12종 + 이미지·영상 픽 10선 + 3분 맞춤 테스트. 실제로 써 본 기록에서 뽑았습니다." />
+<meta property="og:description" content="🎉 2026.12.10 한국 정식 오픈 · VPN 없이 바로 시작. 입문 3분 + 복붙 프롬프트 12종 + 이미지·영상 픽 10선 + 3분 맞춤 테스트." />
 <meta property="og:type" content="website" />
 <meta property="og:locale" content="ko_KR" />
 <meta property="og:url" content="https://nabdeuk-ai.github.io/nabdeuk-ai/muse-guide/" />
-<meta property="og:image" content="https://nabdeuk-ai.github.io/nabdeuk-ai/muse-guide/og-v2.png" />
+<meta property="og:image" content="https://nabdeuk-ai.github.io/nabdeuk-ai/muse-guide/og-v3.png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:image" content="https://nabdeuk-ai.github.io/nabdeuk-ai/muse-guide/og-v2.png" />
+<meta name="twitter:image" content="https://nabdeuk-ai.github.io/nabdeuk-ai/muse-guide/og-v3.png" />
 <link rel="canonical" href="https://nabdeuk-ai.github.io/nabdeuk-ai/muse-guide/" />
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-<link rel="preload" as="image" href="assets/collab_hero.webp" fetchpriority="high" />
+<link rel="preload" as="image" href="assets/launch_banzai.webp" fetchpriority="high" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-<link rel="stylesheet" href="styles.css?v=7" />
+<link rel="stylesheet" href="styles.css?v=8" />
 <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png?v=2" />
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png?v=2" />
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=2" />
@@ -38,6 +38,15 @@
 </head>
 <body>
 <a class="skip" href="#main">본문으로 바로 가기</a>
+
+<div class="openbar" role="region" aria-label="한국 정식 서비스 오픈 소식">
+  <div class="openbar-in">
+    <span class="openbar-emoji" aria-hidden="true">🎉</span>
+    <p class="openbar-text"><b>2026.12.10</b> 오늘 <b class="hl">Meta Muse 한국 정식 서비스 오픈!</b></p>
+    <span class="openbar-sub">VPN 없이 바로 시작</span>
+    <a class="openbar-cta" href="#invite">초대코드 <b>AHDNI2</b> <span aria-hidden="true">→</span></a>
+  </div>
+</div>
 
 <header class="topbar" id="top">
   <div class="topbar-in">
@@ -89,7 +98,7 @@
     <div class="hero-glow g2" aria-hidden="true"></div>
     <div class="wrap hero-in">
       <div class="hero-copy">
-        <p class="eyebrow light">MUSE PLAYBOOK · 2026.12</p>
+        <p class="eyebrow light">MUSE PLAYBOOK · 2026.12.10 한국 정식 오픈</p>
         <h1>뮤즈한테<br>일 잘 시키는 법</h1>
         <p class="lead">메타의 개인 AI 에이전트 <b>뮤즈(Meta Muse)</b>는 질문에 답하는 챗봇이 아니에요. 브라우저를 열고, 파일을 만들고, 시킨 일을 끝까지 해 두는 일꾼에 가깝습니다. 이 페이지는 실제로 써 본 기록에서 뽑은 <b>입문 3분 + 복붙 프롬프트 12종 + 픽 10선 + 3분 테스트</b>예요.</p>
         <div class="hero-cta">
@@ -100,15 +109,35 @@
           <li><b>12</b><span>복붙 프롬프트</span></li>
           <li><b>10</b><span>이미지·영상 픽</span></li>
           <li><b>3</b><span>국내 작품</span></li>
-          <li><b>12.09</b><span>확인 시점</span></li>
+          <li><b>12.10</b><span>한국 정식 오픈</span></li>
         </ul>
       </div>
       <div class="hero-art">
         <figure class="hero-photo">
-          <img src="assets/collab_hero.webp" width="1600" height="900" alt="납득이와 뮤즈 마스코트가 어깨동무를 하고 웃는 모습" />
-          <span class="hero-badge"><img src="assets/muse-logo.svg" alt="" width="15" height="15" />Muse · 2026.12 업데이트</span>
+          <img src="assets/launch_banzai.webp" width="1200" height="675" alt="납득이와 뮤즈 마스코트가 두 팔을 번쩍 들고 만세를 외치며 한국 정식 오픈을 축하하는 모습" />
+          <span class="hero-badge"><img src="assets/muse-logo.svg" alt="" width="15" height="15" />한국 정식 오픈 · 2026.12.10</span>
           <span class="hero-chip">납득이 × 뮤즈</span>
         </figure>
+      </div>
+    </div>
+    <div class="wrap">
+      <div class="hero-invite" id="invite">
+        <div class="hi-main">
+          <span class="hi-k">🎁 한국 오픈 기념 초대코드</span>
+          <div class="hi-row">
+            <b class="hi-code" id="heroCode">AHDNI2</b>
+            <button class="btn btn-lime hi-btn" type="button" data-copy="#heroCode" data-copy-msg="복사됨! muse.ai에서 붙여 넣으세요.">
+              <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.4" y="5.4" width="8" height="8" rx="2"/><path d="M10.6 2.6H3.8a1.2 1.2 0 0 0-1.2 1.2v6.8"/></svg>
+              초대코드 복사
+            </button>
+          </div>
+          <p class="hi-note">가입 후 48시간 안에 앱 <b>설정 → Redeem token</b> (웹은 설정 → 일반 → 사용량)에 넣으면 됩니다.</p>
+        </div>
+        <div class="hi-side">
+          <a class="hi-link" href="https://muse.ai/" target="_blank" rel="noopener">muse.ai에서 바로 시작 <span aria-hidden="true">→</span></a>
+          <p class="hi-device">iOS App Store · 구글플레이에서 <b>Meta Muse</b> 검색 · 웹 muse.ai</p>
+          <p class="hi-plan">무료 플랜으로 시작 · Power $20/월 · Maximum $100/월</p>
+        </div>
       </div>
     </div>
     <div class="hero-marquee" aria-hidden="true">
@@ -171,13 +200,13 @@
 
       <div class="honest">
         <h3>솔직한 한계 5가지</h3>
-        <p class="honest-sub">과장 없이, 2026년 12월 9일까지 확인한 것만 적었습니다.</p>
+        <p class="honest-sub">과장 없이, 2026년 12월 10일까지 확인한 것만 적었습니다.</p>
         <ol>
-          <li><b>한국은 아직 출시 지역이 아닙니다.</b> 12월 7일 기준 미국·캐나다·일본·싱가포르·멕시코·호주·영국·브라질·EU 27개국·스위스 등 36개국에서 열렸고, 한국은 명단에 없어요. 지역을 우회해 가입하는 방법이 돌지만 계정 정지 위험이 있어 권하지 않습니다.</li>
+          <li><b>한국은 이제 정식 서비스 지역입니다.</b> 2026년 12월 10일 오전 9시부터 한국이 정식 출시 목록에 들어갔어요. 그전에는 미국·캐나다·일본·싱가포르·멕시코·호주·영국·브라질·EU 27개국·스위스 등 36개국만 열려 있어 VPN 우회 가입이 돌았지만, 이제 그럴 필요가 없습니다. iOS App Store의 <b>Meta Muse</b>·구글플레이·웹 <b>muse.ai</b>에서 그대로 시작하면 돼요.</li>
           <li><b>국내 서비스와의 연결이 약합니다.</b> 이메일·캘린더·인스타그램 같은 글로벌 커넥터 중심이라, 쿠팡·네이버·카카오 연동은 기대하기 어려워요. 국내 작업은 사람이 직접 하거나 다른 도구와 나눠야 합니다.</li>
           <li><b>영상 생성이 막히는 시기가 있었습니다.</b> 12월 4일 403으로 막혔다가 12월 5일 풀렸어요. 이미지가 확실히 강하고, 영상은 계정·시기에 따라 달라집니다.</li>
           <li><b>틀릴 수 있다고 공식 문서에 적혀 있습니다.</b> 그래서 메일 발송·결제·게시는 승인 단계를 거치게 되어 있어요. 자동 승인을 걸어 두는 건 위험합니다.</li>
-          <li><b>무료지만 한도가 있습니다.</b> 무료 사용량을 다 쓰면 유료 구독으로 올리거나 한도가 돌아올 때까지 기다려야 해요. 큰 작업은 한 번에 몰아 쓰지 마세요.</li>
+          <li><b>무료 플랜은 한도가 있습니다.</b> 무료 사용량을 다 쓰면 유료로 올리거나 한도가 돌아올 때까지 기다려야 해요. 유료는 <b>Power 월 $20</b>, <b>Maximum 월 $100</b> 두 단계입니다. 큰 작업은 한 번에 몰아 쓰지 마세요.</li>
         </ol>
       </div>
     </div>
@@ -196,8 +225,8 @@
         <article class="step">
           <div class="step-no">1</div>
           <h3>들어갈 수 있는지 먼저 확인</h3>
-          <p>앱(iOS·안드로이드·맥), <b>muse.ai</b> 웹, 또는 왓츠앱으로 들어갑니다. 메타 계정으로 로그인해요. 지금 사는 지역이 출시 지역인지가 첫 관문입니다.</p>
-          <p class="step-note">한국이라면: 정식 출시 전이니 무리하지 말고, 출시되면 이 페이지의 프롬프트를 그대로 쓰세요.</p>
+          <p>앱(iOS·안드로이드·맥), <b>muse.ai</b> 웹, 또는 왓츠앱으로 들어갑니다. 메타 계정으로 로그인해요. <b>한국도 2026년 12월 10일부터 정식 지역</b>이라 VPN 없이 그대로 시작하면 됩니다.</p>
+          <p class="step-note">한국이라면: App Store·구글플레이에서 'Meta Muse'를 검색하거나 muse.ai로 들어가면 됩니다. 한국어 UI를 지원해요.</p>
         </article>
         <article class="step">
           <div class="step-no">2</div>
@@ -835,9 +864,9 @@ Tags: 9:16, reel cover, large type, safe area top 1/4, Korean typography.</div>
           </p>
 
           <div class="open-list">
-            <span>미국</span><span>캐나다</span><span>일본</span><span>싱가포르</span><span>멕시코</span><span>호주</span><span>영국</span><span>브라질</span><span>EU</span>
+            <span class="is-new">한국 · 2026.12.10 정식 오픈</span><span>미국</span><span>캐나다</span><span>일본</span><span>싱가포르</span><span>멕시코</span><span>호주</span><span>영국</span><span>브라질</span><span>EU</span>
           </div>
-          <p class="open-none">한국은 아직 정식 출시 전입니다 · 날짜 미정 (2026-12-09 확인)</p>
+          <p class="open-now">한국 정식 서비스 중 · VPN 없이 바로 가입 (2026-12-10 오전 9시 오픈)</p>
         </div>
 
         <div class="join-photo">
@@ -929,11 +958,11 @@ Tags: 9:16, reel cover, large type, safe area top 1/4, Korean typography.</div>
       <div class="faq">
         <details open>
           <summary>한국에서 지금 쓸 수 있나요?</summary>
-          <p>2026년 12월 7일 기준 정식 출시 지역에 한국이 없습니다. 미국·캐나다·일본·싱가포르·멕시코·호주·영국·브라질·EU·스위스 등 36개국이 열려 있어요. 지역을 우회해 가입하는 사례가 있지만 계정 제한 위험이 있어 권하지 않습니다. 출시되면 이 페이지의 프롬프트는 그대로 쓸 수 있습니다.</p>
+          <p>네. 2026년 12월 10일 오전 9시부터 한국이 정식 서비스 지역에 들어갔습니다. iOS App Store의 'Meta Muse', 구글플레이, 웹 muse.ai 어디서든 메타 계정으로 바로 시작할 수 있고 VPN도 필요 없어요. 미국·캐나다·일본·싱가포르 등 기존 36개국과 같은 서비스입니다. 다만 쿠팡·네이버·카카오 같은 국내 서비스 연결은 아직 지원하지 않아요.</p>
         </details>
         <details>
           <summary>무료인가요?</summary>
-          <p>무료로 쓸 수 있고 사용량 한도가 있습니다. 한도를 다 쓰면 유료 구독으로 올리거나 한도가 다시 채워질 때까지 기다립니다. 요금과 혜택은 지역·계정마다 달라서, 가입 화면에 표시되는 조건을 직접 확인하는 게 정확합니다.</p>
+          <p>무료 플랜으로 시작할 수 있고 사용량 한도가 있습니다. 한도를 다 쓰면 유료로 올리거나 한도가 다시 채워질 때까지 기다립니다. 유료는 <b>Power 월 $20</b>, <b>Maximum 월 $100</b> 두 단계예요. 요금과 혜택은 계정·지역마다 달라서, 가입 화면에 표시되는 조건을 직접 확인하는 게 정확합니다.</p>
         </details>
         <details>
           <summary>앱이 있나요?</summary>
@@ -949,7 +978,7 @@ Tags: 9:16, reel cover, large type, safe area top 1/4, Korean typography.</div>
         </details>
         <details>
           <summary>이 페이지는 메타 공식 자료인가요?</summary>
-          <p>아닙니다. 납득이 | 쉬운 AI 연구소가 실제 사용 경험과 공개 자료를 바탕으로 만든 비공식 안내입니다. 제품 사양·출시 지역·요금은 바뀌니, 결정 전에 <a href="https://ai.meta.com/muse/" target="_blank" rel="noopener">Meta Muse 공식 페이지</a>와 <a href="https://muse.ai/" target="_blank" rel="noopener">muse.ai</a>를 확인하세요. 확인 시점은 2026년 12월 9일입니다.</p>
+          <p>아닙니다. 납득이 | 쉬운 AI 연구소가 실제 사용 경험과 공개 자료를 바탕으로 만든 비공식 안내입니다. 제품 사양·출시 지역·요금은 바뀌니, 결정 전에 <a href="https://ai.meta.com/muse/" target="_blank" rel="noopener">Meta Muse 공식 페이지</a>와 <a href="https://muse.ai/" target="_blank" rel="noopener">muse.ai</a>를 확인하세요. 확인 시점은 2026년 12월 10일입니다.</p>
         </details>
       </div>
     </div>
@@ -961,7 +990,7 @@ Tags: 9:16, reel cover, large type, safe area top 1/4, Korean typography.</div>
   <div class="wrap foot-in">
     <div>
       <p class="foot-brand">뮤즈 사용설명서 <span>MUSE PLAYBOOK</span></p>
-      <p class="foot-note">2026.12.09 확인 · 납득이 | 쉬운 AI 연구소</p>
+      <p class="foot-note">2026.12.10 한국 정식 오픈 확인 · 납득이 | 쉬운 AI 연구소</p>
     </div>
     <div class="foot-links">
       <a href="https://x.com/nabdeuk_ai" target="_blank" rel="noopener">X @nabdeuk_ai</a>
