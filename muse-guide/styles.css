@@ -100,6 +100,12 @@ svg{ display:block; }
   font-size:11.5px; font-weight:800; letter-spacing:-.01em;
   background:var(--navy); color:var(--lime); border-radius:999px; padding:3px 10px;
 }
+.openbar-bonus{
+  display:inline-flex; align-items:center; gap:4px;
+  font-size:11.5px; font-weight:800; letter-spacing:-.01em; color:var(--navy);
+  background:rgba(255,255,255,.86); border:1px solid rgba(20,27,60,.18);
+  border-radius:999px; padding:3px 10px; white-space:nowrap;
+}
 .openbar-cta{
   display:inline-flex; align-items:center; gap:5px; margin-left:6px;
   font-size:12px; font-weight:800; color:var(--navy);
@@ -678,6 +684,30 @@ svg{ display:block; }
 .hi-device b{ color:#fff; }
 .hi-plan{ font-size:11.5px; color:#93A1C6; letter-spacing:-.01em; }
 
+/* ---- 초대코드 바로 아래 · 가입자 10억 토큰 강조 ---- */
+.hi-bonus{
+  position:relative; margin-top:14px; padding:12px 15px 13px 16px;
+  border-radius:14px;
+  background:linear-gradient(100deg, rgba(217,247,106,.22), rgba(217,247,106,.06) 60%, rgba(111,215,255,.1));
+  border:1px solid rgba(217,247,106,.44);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+}
+.hi-bonus::before{
+  content:""; position:absolute; left:0; top:13px; bottom:13px; width:3px;
+  border-radius:0 3px 3px 0; background:var(--lime);
+}
+.hi-bonus-k{
+  display:inline-flex; align-items:center; gap:4px; margin-bottom:6px;
+  font-size:11px; font-weight:900; letter-spacing:-.01em; line-height:1.5;
+  color:var(--navy); background:var(--lime); border-radius:999px; padding:2px 10px;
+}
+.hi-bonus p{ font-size:13px; line-height:1.62; color:#E9EEFF; letter-spacing:-.01em; }
+.hi-bonus p b{ color:#fff; font-weight:800; }
+.hi-bonus .hl{
+  color:var(--navy); background:var(--lime); font-weight:900;
+  padding:1px 5px; border-radius:6px; -webkit-box-decoration-break:clone; box-decoration-break:clone;
+}
+
 /* ---- 뮤즈가 말하는 안내 줄 ---- */
 .mascot-note{
   display:flex; align-items:flex-start; gap:14px; margin:0 0 26px;
@@ -782,6 +812,21 @@ svg{ display:block; }
 }
 .open-now{ font-size:12px; color:#C9F27A; font-weight:800; margin-top:10px; }
 
+/* ---- 참여 섹션 초대코드 · 가입자 10억 토큰 강조 ---- */
+.invite-bonus{
+  margin-top:12px; padding:13px 16px 14px; border-radius:16px;
+  background:linear-gradient(120deg, rgba(217,247,106,.17), rgba(111,215,255,.07));
+  border:1px solid rgba(217,247,106,.36);
+}
+.invite-bonus .ib-k{
+  display:inline-block; margin-bottom:6px;
+  font-size:10.5px; font-weight:900; letter-spacing:-.01em; line-height:1.5;
+  color:var(--navy); background:var(--lime); border-radius:999px; padding:2px 10px;
+}
+.invite-bonus p{ font-size:13px; line-height:1.62; color:#E3E9FA; letter-spacing:-.01em; }
+.invite-bonus p b{ color:#fff; font-weight:800; }
+.invite-bonus .hl{ color:var(--navy); background:var(--lime); font-weight:900; padding:1px 5px; border-radius:6px; }
+
 /* ---- footer ---- */
 .foot-fine{ color:#7E88AC; }
 .foot-fine a{ color:#A7B2D4; text-decoration:underline; text-underline-offset:2px; }
@@ -820,6 +865,11 @@ svg{ display:block; }
   .openbar-text{ font-size:12.5px; }
   .openbar-sub{ font-size:10.5px; padding:2px 8px; }
   .openbar-cta{ font-size:11px; padding:3px 9px; margin-left:0; }
+  .openbar-bonus{ font-size:10.5px; padding:2px 8px; }
+  .hi-bonus{ margin-top:12px; padding:11px 13px 12px 14px; }
+  .hi-bonus p{ font-size:12.5px; }
+  .invite-bonus{ padding:12px 14px 13px; }
+  .invite-bonus p{ font-size:12.5px; }
   .hero-invite{ grid-template-columns:1fr; gap:14px; margin-bottom:26px; padding:16px 16px 18px; border-radius:18px; }
   .hi-side{ border-left:0; border-top:1px solid rgba(255,255,255,.16); padding-left:0; padding-top:14px; }
   .hi-link{ align-self:stretch; justify-content:center; }
