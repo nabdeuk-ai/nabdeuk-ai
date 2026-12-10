@@ -72,6 +72,16 @@ function uDmg(c, x, y, text, o) {
     c.fillStyle = PAL.goldHi; c.shadowColor = PAL.gold; c.shadowBlur = 12;
     c.fillText(o.label, 0, -size * 0.78);
   }
+  /* v2.2 (D2) — the multiplier line under a big hit */
+  if (o.sub) {
+    c.font = `700 ${Math.max(11, size * 0.44)}px Rajdhani`;
+    c.letterSpacing = '0px';
+    c.strokeStyle = 'rgba(5,8,15,0.9)'; c.lineWidth = 3.2;
+    c.strokeText(o.sub, 0, size * 0.82);
+    c.fillStyle = 'rgba(226,244,255,0.92)'; c.shadowColor = 'rgba(90,190,255,0.7)'; c.shadowBlur = 8;
+    c.fillText(o.sub, 0, size * 0.82);
+    c.shadowBlur = 0;
+  }
   c.restore();
 }
 
@@ -157,6 +167,12 @@ function uFx(dt) {
     } else if (f.k === 'coin') {
       f.vy += 420 * dt; f.x += f.vx * dt; f.y += f.vy * dt;
       coin(ctx, f.x, f.y, f.r, f.t * 8, 1 - k * .3);
+    } else if (f.k === 'shard') {
+      f.vy += 520 * dt; f.x += f.vx * dt; f.y += f.vy * dt;
+      ctx.fillStyle = f.col; ctx.globalAlpha = (1 - k) * .85;
+      ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(k * 5 + f.r);
+      ctx.beginPath(); ctx.moveTo(0, -f.r * 2); ctx.lineTo(f.r, 0); ctx.lineTo(0, f.r * 2); ctx.closePath(); ctx.fill();
+      ctx.restore();
     } else if (f.k === 'die') {
       const x = lerp(f.x, f.x1, easeOut(k)), y = lerp(f.y, f.y1, easeOut(k)) - Math.sin(k * Math.PI) * 40;
       ctx.fillStyle = f.col; ctx.strokeStyle = '#fff8e0'; ctx.lineWidth = 1;
@@ -177,24 +193,47 @@ function uFloats(dt) {
     if (k >= 1) { S.floats.splice(i, 1); continue; }
     const y = f.y + f.vy * f.t;
     ctx.save(); ctx.globalAlpha = 1 - k * k;
-    uDmg(ctx, f.x, y, f.text, { col: f.col, crit: f.crit, size: f.size * (1 + (1 - Math.min(1, k * 4)) * 0.25), label: f.label });
+    /* v2.2 (I3) — the number lands big and settles, 1.35× (crit 1.6×) → 1.00 */
+    const pop = 1 + (1 - Math.min(1, k * 4)) * (f.crit ? 0.6 : 0.35);
+    uDmg(ctx, f.x, y, f.text, { col: f.col, crit: f.crit, size: f.size * pop, label: f.label, sub: f.sub });
     ctx.restore();
   }
 }
 
 /* ------------------------------------------------------------ enemy / ally */
+/* v2.2 — attack shape: 50 ms anticipation (−6px), 90 ms lunge (+28px),
+   130 ms recovery.  p is the remaining pose timer (1 → 0). */
+function poseOffset(p) {
+  const e = clamp(1 - p, 0, 1);
+  if (e < 0.19) return -6 * (e / 0.19);
+  if (e < 0.52) return lerp(-6, 28, easeOut((e - 0.19) / 0.33));
+  return lerp(28, 0, (1 - Math.cos(Math.PI * clamp((e - 0.52) / 0.48, 0, 1))) / 2);
+}
+/* enemy swing: 40 ms wind-up back, then the body comes forward */
+function enemyLungePx(e, amp) {
+  if (!(e.lunge > 0)) return 0;
+  const k = 1 - e.lunge / 0.45;
+  if (k < 0.12) return -4 * (k / 0.12);
+  return Math.sin(clamp((k - 0.12) / 0.86, 0, 1) * Math.PI) * amp;
+}
+function poseSkew(p) {
+  const e = clamp(1 - p, 0, 1);
+  if (e < 0.19 || e > 0.9) return 0;
+  return Math.sin(Math.PI * clamp((e - 0.19) / 0.71, 0, 1)) * 0.105;
+}
 function uEnemy(e) {
   if (!e.alive) {
     if (e.deadT < 0.7) {
       ctx.save(); ctx.globalAlpha = 1 - e.deadT / 0.7;
-      stand(e.key, e.x, e.y, e.h * (1 - e.deadT * 0.2), { col: PAL.crim, glow: .1, shadow: false });
+      const sy = Math.max(0.18, 1 - e.deadT / 0.2 * 0.82);
+      stand(e.key, e.x, e.y, e.h, { col: PAL.crim, glow: .1, shadow: false, sy, breathe: false });
       ctx.restore();
     }
     return;
   }
-  const lunge = e.lunge > 0 ? Math.sin((1 - e.lunge / 0.45) * Math.PI) * 18 : 0;
-  const jit = e.hit > 0 ? (Math.random() - 0.5) * 7 : 0;
-  stand(e.key, e.x - lunge + jit, e.y, e.h, { col: e.boss ? PAL.gold : PAL.crim, glow: e.boss ? .3 : .2, flash: e.flash });
+  const lunge = enemyLungePx(e, 18);
+  const jit = e.hit > 0 ? (Math.random() - 0.5) * 6 : 0;
+  stand(e.key, e.x - lunge + jit, e.y, e.h, { col: e.boss ? PAL.gold : PAL.crim, glow: e.boss ? .3 : .2, flash: e.flash, phase: e.idlePh || 0, sx: e.hit > 0 ? 0.88 : 1, sy: e.hit > 0 ? 1.10 : 1 });
   if (e.boss) {
     const bw = 320, bx = e.x - bw / 2, by = (e.plateY || e.y - e.h - 34);
     panel(ctx, bx, by, bw, 70, { r: 10, stroke: 'rgba(255,205,120,0.55)', glow: 'rgba(255,180,60,0.32)' });
@@ -217,14 +256,12 @@ function uEnemy(e) {
 function uAlly(c, i, x, floor, h) {
   const b = S.battle;
   const pose = b ? b.heroPose[i] : 0;
-  const idle = Math.sin(T * 2.1 + i * 1.7) * 2.2;
-  const off = pose > 0 ? Math.sin(pose * Math.PI) * 30 : 0;
-  const lean = pose > 0 ? Math.sin(pose * Math.PI) * 0.04 : 0;
+  const off = pose > 0 ? poseOffset(pose) : 0;
+  const lean = pose > 0 ? poseSkew(pose) : 0;
   const d = DEF[c.id];
-  stand(d.key, x + off, floor + idle * 0.4, h, {
-    col: heroColor(c), aura: heroAura(c), glow: .26, flash: pose > .9 ? .45 : 0, rot: lean
+  stand(d.key, x + off, floor, h, {
+    col: heroColor(c), aura: heroAura(c), glow: .26, flash: pose > .9 ? .45 : 0, rot: lean, phase: i * 1.35
   });
-  if (b) b.heroPose[i] = Math.max(0, pose - 0.05);
 }
 
 /* ------------------------------------------------------------ cabinet */
@@ -404,6 +441,11 @@ function drawDeskBattle() {
     pill(ctx, DL.left + i * 60, 492, 60, 20, t('hud.syn.' + k) + ' ' + S.syn[k], col, { size: 11, letter: 0 });
   });
   txt(ctx, t('hud.combo', { n: S.combo }), DL.left, 536, { size: 20, color: S.combo > 0 ? PAL.goldHi : 'rgba(140,180,215,0.55)', align: 'left', letter: 2 });
+  if (S.combo > 0) {
+    /* v2.2 (D1) — the combo is a multiplier; say how much it adds. */
+    const pct = Math.round(Math.min(2.0, S.combo * 0.07) * 100);
+    txt(ctx, t('hud.combobonus', { n: pct }), DL.left + 2, 556, { size: TY.micro, color: PAL.gold, align: 'left', letter: .8 });
+  }
   if (S.relics.indexOf('item_rigged_coin') >= 0) {
     const safeOn = !b.safeUsed;
     txt(ctx, t('hud.safe') + (safeOn ? ' •' : ' ·'), DL.left, 560, { size: TY.micro, color: safeOn ? PAL.cyanHi : 'rgba(140,180,215,0.4)', align: 'left', letter: 1 });
@@ -420,7 +462,7 @@ function drawDeskBattle() {
   txt(ctx, ready ? t('hud.rig.ready') + '  ×' + S.nudges : Math.round(S.rig) + '%', DL.cabX + DL.cabW, 392, { size: TY.small, color: ready ? PAL.goldHi : C_LABEL, align: 'right', letter: 1 });
   bar(ctx, DL.cabX, 402, DL.cabW, 12, rigv, ready ? PAL.gold : PAL.cyan, { r: 4 });
   if (S.aiming && S.nudges > 0) {
-    txt(ctx, t('hud.aim') + ' 0.18×', DL.cabX + DL.cabW / 2, 392, { size: TY.micro, color: PAL.violetHi, align: 'center', letter: 2 });
+    txt(ctx, t('hud.aim') + ' 0.05×', DL.cabX + DL.cabW / 2, 392, { size: TY.micro, color: PAL.violetHi, align: 'center', letter: 2 });
   }
 
   const spinY = 424, spinH = 58;
@@ -430,6 +472,12 @@ function drawDeskBattle() {
   btn('reroll', DL.cabX + 240, spinY, 132, spinH, t('hud.reroll') + ' ' + S.rerolls, { size: TY.small, letter: ls(.6), onClick: rerollPreview });
   const npx = DL.cabX + 380, npw = DL.cabW - 380;
   uLabel(t('hud.nudge') + '  ×' + S.nudges, npx, spinY + 14, { size: 12, color: ready ? PAL.goldHi : C_DIM });
+  if (S.badge) {
+    const bk = S.badge.t / S.badge.life;
+    ctx.save(); ctx.globalAlpha = 1 - bk * bk;
+    txt(ctx, S.badge.text, npx + 96, spinY + 8 - bk * 8, { size: 15, color: PAL.goldHi, glow: PAL.gold, blur: 12, align: 'center', letter: .5 });
+    ctx.restore();
+  }
   txt(ctx, t('hud.sel') + ' ' + (NUDGESEL + 1), npx + npw, spinY + 14, { size: TY.micro, color: C_DIM, align: 'right' });
   [0, 1, 2].forEach(c => {
     const sel = NUDGESEL === c;
@@ -457,7 +505,8 @@ function drawDeskBattle() {
   if (b.over && !b.defeat) uClearCard(rx, 236, rw, 200);
   if (b.defeat) uDefeatOverlay();
   if (S.paused) drawPauseMenu();
-  if (UI.codex) drawCodex();
+  if (S.cine) drawCineDesk();
+  drawTelemetry();
 
   const sp = S.relics.indexOf('item_hourglass') >= 0 ? t('hud.speed.fast') : t('hud.speed');
   uFooter([['SPACE', t('hud.spin')], ['R', t('common.reroll')], ['1-3 ↑↓', t('hud.nudge')], ['C', t('hud.codex')], ['ESC', t('menu.pause')]], sp);
@@ -477,7 +526,7 @@ function uHeroCard(x, y, w, h, c, i) {
   ctx.save(); rrPath(ctx, x + 5, y + 5, pw, h - 10, 5); ctx.clip();
   ctx.fillStyle = 'rgba(6,12,22,0.95)'; ctx.fillRect(x + 5, y + 5, pw, h - 10);
   glowDisc(ctx, x + 5 + pw / 2, y + h * .48, pw, heroAura(c), .3);
-  drawSpriteCrop(ctx, d.key, d.face[0], d.face[2], d.face[1] - d.face[0], d.face[3] - d.face[2], x + 5, y + 5, pw, h - 10, 1);
+  drawFaceCrop(d.key, x + 5, y + 5, pw, h - 10, d.face, { span: 0.3, anchorY: 0.44 });
   ctx.restore();
   const tx = x + pw + 12;
   fitText(ctx, d.name, tx, y + 17, w - pw - 18, { size: 13, color: '#eaf5ff', glow: col, blur: 6, align: 'left', letter: .4 });
@@ -588,7 +637,10 @@ function drawPauseMenu() {
 }
 
 /* ------------------------------------------------------------ codex */
+/* v2.2 — the codex is an overlay of the whole shell (uiRender), not of the
+   battle draw call, and it degrades gracefully when no run is loaded. */
 function drawCodex() {
+  const relics = S ? (S.relics || []) : [];
   ctx.save();
   ctx.fillStyle = 'rgba(2,4,10,0.9)'; ctx.fillRect(0, 0, W, H);
   const x = 64, y = 40, w = W - 128, h = H - 80;
@@ -616,10 +668,10 @@ function drawCodex() {
     txt(ctx, t(hh.key + '.fx'), bx + 152, by + 46, { size: TY.micro, color: 'rgba(190,225,250,0.8)', align: 'left', letter: .2 });
   });
 
-  uLabel(t('codex.relics') + '  ' + S.relics.length + '/8', x + 28, y + 434, { size: 12, color: 'rgba(255,225,170,0.95)' });
+  uLabel(t('codex.relics') + '  ' + relics.length + '/8', x + 28, y + 434, { size: 12, color: 'rgba(255,225,170,0.95)' });
   ITEMS.forEach((it, i) => {
     const bx = x + 28 + i * 140, by = y + 444;
-    const owned = S.relics.indexOf(it.id) >= 0;
+    const owned = relics.indexOf(it.id) >= 0;
     ctx.save(); ctx.globalAlpha = owned ? 1 : .55;
     panel(ctx, bx, by, 132, 74, { r: 8, stroke: rgba(RAR_COL[it.rar], owned ? .8 : .3) });
     iconIn(ctx, it.id, bx + 26, by + 30, 40);
@@ -716,7 +768,7 @@ function drawDeskArmory() {
     ctx.save(); rrPath(ctx, 30, y + 5, 68, 82, 6); ctx.clip();
     ctx.fillStyle = 'rgba(4,9,18,0.9)'; ctx.fillRect(30, y + 5, 68, 82);
     glowDisc(ctx, 64, y + 46, 46, heroAura(c), .3);
-    drawSpriteCrop(ctx, d.key, d.face[0], d.face[2], d.face[1] - d.face[0], d.face[3] - d.face[2], 30, y + 5, 68, 82, 1);
+    drawFaceCrop(d.key, 30, y + 5, 68, 82, d.face, { span: 0.3, anchorY: 0.44 });
     ctx.restore();
     fitText(ctx, d.name, 108, y + 24, 156, { size: 15, color: '#eaf5ff', glow: heroColor(c), blur: 8, align: 'left', letter: .4 });
     txt(ctx, t(d.role), 108, y + 42, { size: TY.micro, color: heroColor(c), align: 'left', letter: ls(1) });
@@ -1019,7 +1071,10 @@ function uShopCard(x, y, w, h, item, slot, idx) {
   fitText(ctx, itemName(item), x + 100, y + 30, w - 116, { size: 16, color: '#f2f8ff', glow: col, blur: 8, align: 'left', letter: .5 });
   pill(ctx, x + 100, y + 42, 86, 20, t('rar.' + item.rar.toLowerCase()), col, { size: 12, letter: ls(.4) });
   pill(ctx, x + 194, y + 42, 104, 20, t(ITEM_TAG[item.tag] || 'tag.luck'), col, { size: 12, letter: ls(.4) });
-  wrapText(t(ITEM_DESC[item.id]), x + 100, y + 84, w - 122, 17, 13, { color: 'rgba(200,228,250,0.9)', maxLines: 3 });
+  wrapText(t(ITEM_DESC[item.id]), x + 100, y + 84, w - 122, 17, 13, { color: 'rgba(200,228,250,0.9)', maxLines: 2 });
+  /* v2.2 (D5) — what the relic does to the squad's crit multiplier right now */
+  const proj = shopProjLine(item);
+  if (proj) txt(ctx, proj, x + 100, y + 132, { size: 12.5, color: PAL.violetHi, align: 'left', letter: .3 });
   coinFace(ctx, x + 106, y + h - 28, 9, 1);
   txt(ctx, fmt(item.price), x + 122, y + h - 28, { size: 17, color: afford ? '#ffe6a8' : '#ff8a9a', align: 'left', letter: .3 });
   const bw = 120, bh = 36, bx = x + w - bw - 14, by = y + h - bh - 14;
@@ -1130,9 +1185,34 @@ function drawDeskOptions() {
   if (HAPTIC_OK) uToggle('haptic', 320, 438, 240, t('options.haptic'), OPT.haptic, v => { OPT.haptic = v; if (v) vibrate(20); });
   else txt(ctx, t('options.haptic.off'), 320, 458, { size: 12, color: 'rgba(160,200,235,0.55)', align: 'left', letter: .2 });
 
-  btn('erase', 60, 488, 260, 42, t('options.erase'), { size: 13, letter: ls(1), onClick: () => { clearRun(); SHOPMSG = { text: t('options.erased'), t: 0 }; sfx('deny', .6); } });
-  if (SHOPMSG) txt(ctx, SHOPMSG.text, 336, 510, { size: 12, color: PAL.goldHi, align: 'left', letter: .4 });
-  btn('optBack', 60, 548, 240, 50, t('options.back'), { primary: true, size: 14, letter: ls(2.4), onClick: () => { SCR = OPT_BACK === 'battle' ? 'battle' : OPT_BACK === 'runmap' ? 'map' : 'title'; if (SCR === 'battle' && S) S.paused = true; } });
+  /* v2.2 — presentation controls the store reviews asked for: cut-ins on three
+     levels, a global animation speed, and the timing overlay for QA. */
+  uLabel(t('options.fx'), 60, 486, { size: 12, color: PAL.gold });
+  FX_LEVELS.forEach((lv, i) => {
+    const bx = 60 + i * 88, by = 496, bw = 80, bh = 30;
+    const sel = (OPT.fx || 'full') === lv;
+    ctx.save(); rrPath(ctx, bx, by, bw, bh, 5);
+    ctx.fillStyle = sel ? 'rgba(255,205,120,0.22)' : 'rgba(10,20,34,0.85)'; ctx.fill();
+    ctx.strokeStyle = sel ? PAL.gold : 'rgba(95,155,205,0.35)'; ctx.lineWidth = sel ? 1.8 : 1; ctx.stroke(); ctx.restore();
+    txt(ctx, t('options.fx.' + lv), bx + bw / 2, by + 15, { size: 12, color: sel ? PAL.goldHi : 'rgba(205,232,252,0.8)', align: 'center', letter: .4 });
+    hot('fx' + lv, bx, by, bw, bh, () => { OPT.fx = lv; saveOpts(); sfx('click', .6); });
+  });
+  uLabel(t('options.anim'), 332, 486, { size: 12, color: PAL.gold });
+  [1, 1.5].forEach((v, i) => {
+    const bx = 332 + i * 66, by = 496, bw = 60, bh = 30;
+    const sel = (OPT.anim || 1) === v;
+    ctx.save(); rrPath(ctx, bx, by, bw, bh, 5);
+    ctx.fillStyle = sel ? 'rgba(37,232,255,0.18)' : 'rgba(10,20,34,0.85)'; ctx.fill();
+    ctx.strokeStyle = sel ? PAL.cyan : 'rgba(95,155,205,0.35)'; ctx.lineWidth = sel ? 1.8 : 1; ctx.stroke(); ctx.restore();
+    txt(ctx, '×' + (v === 1 ? '1' : '1.5'), bx + bw / 2, by + 15, { size: 12, color: sel ? '#eafcff' : 'rgba(205,232,252,0.8)', align: 'center', letter: .4 });
+    hot('anim' + v, bx, by, bw, bh, () => { OPT.anim = v; saveOpts(); sfx('click', .6); });
+  });
+  uToggle('tele', 472, 496, 168, t('options.tele'), OPT.tele, v => { OPT.tele = v; }, 11.5);
+
+  btn('erase', 60, 540, 176, 36, t('options.erase'), { size: 12, letter: ls(.6), onClick: () => { clearRun(); SHOPMSG = { text: t('options.erased'), t: 0 }; sfx('deny', .6); } });
+  btn('opttut', 246, 540, 130, 36, t('options.tut'), { size: 12, onClick: () => gotoTutorial('menu') });
+  if (SHOPMSG) txt(ctx, SHOPMSG.text, 388, 562, { size: 12, color: PAL.goldHi, align: 'left', letter: .4 });
+  btn('optBack', 60, 588, 240, 40, t('options.back'), { primary: true, size: 13, letter: ls(2.4), onClick: () => { SCR = OPT_BACK === 'battle' ? 'battle' : OPT_BACK === 'runmap' ? 'map' : 'title'; if (SCR === 'battle' && S) S.paused = true; } });
 
   panel(ctx, 664, 146, 576, 490, { r: 12, stroke: 'rgba(255,205,120,0.3)' });
   uLabel(t('options.preview'), 684, 176, { size: 12, color: 'rgba(255,225,170,0.9)' });
@@ -1228,4 +1308,153 @@ function drawDeskEnd() {
   btn('endNew', 440, 372, 400, 52, t('end.retry'), { primary: true, size: 15, letter: ls(3), onClick: () => gotoArmory('run') });
   btn('endTitle', 440, 436, 400, 46, t('end.title'), { size: 13, onClick: gotoTitle });
   uFooter(null, t('brand.ver'));
+}
+
+/* ==================================================================
+   v2.2 — cinematic cut-in (desktop)
+   A single sliding stage panel on the right: 26% × 68% at 1280×720, clear of
+   the 3×3 cabinet (x 15–62%), entering from +120 px with ease-out cubic and
+   leaving with ease-in cubic.  It never takes input.
+   ================================================================== */
+function cinePhases(c) {
+  const tIn = clamp(c.t / Math.max(0.001, c.enter), 0, 1);
+  const tOut = clamp((c.t - (c.dur - c.exit)) / Math.max(0.001, c.exit), 0, 1);
+  return { tIn, tOut };
+}
+function drawCineArt(key, x, y, w, h, o) {
+  o = o || {};
+  const s = SPR[key];
+  if (!s) return;
+  const k = Math.max(w / s.w, h / s.h) * (o.zoom || 1);
+  const dw = s.w * k, dh = s.h * k;
+  const dx = x + (w - dw) * (o.cx === undefined ? 0.5 : o.cx);
+  const dy = y + (h - dh) * (o.cy === undefined ? 0.42 : o.cy);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.drawImage(s.img, dx, dy, dw, dh);
+  /* colour grade: cool shadow at the left, warm rim at the right */
+  const lg = ctx.createLinearGradient(x, 0, x + w, 0);
+  lg.addColorStop(0, 'rgba(4,8,18,0.55)');
+  lg.addColorStop(0.55, 'rgba(4,8,18,0.06)');
+  lg.addColorStop(1, 'rgba(120,60,10,0.16)');
+  ctx.fillStyle = lg; ctx.fillRect(x, y, w, h);
+  const vg = ctx.createRadialGradient(x + w * 0.5, y + h * 0.42, h * 0.15, x + w * 0.5, y + h * 0.45, h * 0.8);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.62)');
+  ctx.fillStyle = vg; ctx.fillRect(x, y, w, h);
+  if (scanPat) {
+    ctx.globalAlpha = 0.22;
+    ctx.fillStyle = ctx.createPattern(scanPat, 'repeat');
+    ctx.fillRect(x, y, w, h);
+    ctx.globalAlpha = 1;
+  }
+  /* speed streaks read as camera motion */
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 5; i++) {
+    const yy = y + h * (0.12 + i * 0.18) + Math.sin(T * 3 + i) * 3;
+    ctx.strokeStyle = 'rgba(255,240,200,' + (0.05 + (i % 2) * 0.05) + ')';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(x + w, yy); ctx.stroke();
+  }
+  ctx.restore();
+  ctx.restore();
+}
+function cineTagText(c) {
+  if (c.cat === 'phase') return t('battle.phase', { n: c.phase });
+  return t('cine.' + c.cat + '.tag');
+}
+function drawCineDesk() {
+  const c = S && S.cine;
+  if (!c) return;
+  const { tIn, tOut } = cinePhases(c);
+  const a = Math.min(tIn, 1 - tOut);
+  if (a <= 0.001) return;
+  const slideIn = (1 - easeOut(tIn)) * 120;
+  const slideOut = easeInPow(tOut, 3) * 120;
+  const pw = Math.round(W * 0.26);
+  const ph = Math.round(H * 0.68);
+  const px = W - pw + slideIn + slideOut;
+  const py = Math.round((H - ph) / 2);
+  ctx.save();
+  ctx.globalAlpha = a;
+  /* the reels stay readable: only a 40% dim behind the stage */
+  ctx.fillStyle = 'rgba(2,4,10,0.40)';
+  ctx.fillRect(0, 0, W, H);
+  panel(ctx, px, py, pw, ph, { r: 6, stroke: 'rgba(255,205,120,0.75)', glow: 'rgba(255,170,50,0.5)', glowBlur: 22, inner: 'rgba(255,255,255,0.07)' });
+  drawCineArt(CINE_ART[c.who], px + 2, py + 2, pw - 4, ph - 4, { zoom: 1.0, cx: 0.5, cy: 0.38 });
+  /* text plate */
+  const plateH = Math.round(ph * 0.34);
+  const plateY = py + ph - plateH;
+  const pg = ctx.createLinearGradient(0, plateY - 26, 0, plateY + plateH);
+  pg.addColorStop(0, 'rgba(3,6,13,0)');
+  pg.addColorStop(0.35, 'rgba(3,6,13,0.86)');
+  pg.addColorStop(1, 'rgba(3,6,13,0.97)');
+  ctx.fillStyle = pg; ctx.fillRect(px + 2, plateY - 26, pw - 4, plateH + 24);
+  const ix = px + 18, iw = pw - 36;
+  const nameMap = { knight: DEF.knight.name, jester: DEF.jester.name, oracle: DEF.oracle.name, warden: t('enemy.warden'), duelist: t('role.elite') };
+  txt(ctx, cineTagText(c), ix, plateY + 12, { size: 11, color: PAL.goldHi, align: 'left', letter: 2.4 });
+  neonText(ctx, nameMap[c.who] || '', ix, plateY + 42,
+    { font: 'Cinzel', weight: 900, size: 21, color: '#fff6e2', glow: PAL.gold, blur: 14, align: 'left', letter: 1.2 });
+  hairline(ctx, ix, plateY + 56, iw, 'rgba(255,205,120,0.45)');
+  if (c.line) wrapText(c.line, ix, plateY + 80, iw, 21, 17, { color: '#eaf6ff', maxLines: 2, weight: 600 });
+  brackets(ctx, px + 6, py + 6, pw - 12, ph - 12, 18, 'rgba(255,225,170,0.55)', 1.4, 1);
+  ctx.restore();
+}
+function easeInPow(t, p) { return Math.pow(clamp(t, 0, 1), p); }
+
+/* ------------------------------------------------------------------ telemetry */
+function drawTelemetry() {
+  if (!OPT.tele || !S) return;
+  const b = S.battle;
+  const lines = [];
+  lines.push(t('tele.aim', { n: Math.max(0, 4.5 - (S.aimT || 0)).toFixed(1) }) + ' · ' + (S.enemyScale || 1).toFixed(2) + '×');
+  lines.push(t('tele.nudge', { n: b && b.nudgeAnim ? Math.round(b.nudgeAnim.t / b.nudgeAnim.dur * 140) : 0 }));
+  lines.push(t('tele.hi', { n: b ? Math.round(Math.max(0, b.matchOn) / 0.35 * 350) : 0 }));
+  lines.push(t('tele.cine', { n: S.cine ? Math.round(S.cine.t * 1000) : 0 }) + ' · ' + CINE_COUNT);
+  lines.push(t('tele.combo', { n: (1 + Math.min(2, S.combo * 0.07)).toFixed(2) }));
+  const w = 176, h = 14 + lines.length * 13;
+  const x = DL.left, y = Math.min(H - 74 - h, 578);
+  ctx.save();
+  ctx.globalAlpha = 0.92;
+  panel(ctx, x, y, w, h, { r: 6, stroke: 'rgba(120,255,220,0.45)', shadowBlur: 6 });
+  lines.forEach((l, i) => txt(ctx, l, x + 8, y + 15 + i * 13, { size: 10.5, color: 'rgba(170,255,230,0.9)', align: 'left', letter: .2 }));
+  ctx.restore();
+}
+
+/* ------------------------------------------------------------------ tutorial */
+function drawDeskTutorial() {
+  drawBackground(ctx, 'bg_vault', T, { zoom: 1.05, dim: .74 });
+  dust(ctx, T, 18, .5);
+  uHeader(t('tut.title').toUpperCase(), { noStats: true, noPause: true });
+  panel(ctx, 180, 76, 920, 570, { r: 14, stroke: 'rgba(255,205,120,0.5)', glow: 'rgba(255,180,60,0.3)' });
+  neonText(ctx, t('tut.title'), 220, 128, { font: 'Cinzel', weight: 900, size: 34, color: '#fff3d4', glow: PAL.gold, blur: 20, align: 'left', letter: 2 });
+  wrapText(t('tut.lead'), 220, 166, 700, 20, 15, { color: 'rgba(208,232,252,0.9)', maxLines: 2 });
+  const rows = [
+    ['tut.s1.t', 'tut.s1.d'],
+    ['tut.s2.t', 'tut.s2.d'],
+    ['tut.s3.t', 'tut.s3.d']
+  ];
+  rows.forEach(([tk, dk], i) => {
+    const y = 214 + i * 88;
+    ctx.save(); rrPath(ctx, 214, y - 6, 852, 76, 10); ctx.fillStyle = 'rgba(10,20,36,0.72)'; ctx.fill();
+    ctx.strokeStyle = i === 1 ? 'rgba(255,205,120,0.6)' : 'rgba(90,150,200,0.28)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+    txt(ctx, t(tk), 238, y + 20, { size: 14, color: i === 1 ? PAL.goldHi : PAL.cyanHi, align: 'left', letter: 1.2 });
+    wrapText(t(dk), 238, y + 42, 812, 17, 12.5, { color: 'rgba(200,228,250,0.9)', maxLines: 2 });
+  });
+  /* the one picture that matters: reel 3 is pre-set, ▲ rigs it */
+  const dx = 232, dy = 486;
+  for (let cc = 0; cc < 3; cc++) {
+    for (let r = 0; r < 3; r++) {
+      const sym = cc === 2 && r === 1 ? 'seven' : (cc === 2 && r === 2 ? 'seven' : ['sword', 'bolt', 'star', 'dice', 'goblet', 'chip'][(cc * 3 + r) % 6]);
+      drawSymbolTile(ctx, sym, dx + cc * 46, dy + r * 34, 40, 30, { symScale: .5, pay: r === 1 });
+    }
+  }
+  ctx.save();
+  ctx.strokeStyle = PAL.gold; ctx.lineWidth = 2.4; ctx.shadowColor = PAL.gold; ctx.shadowBlur = 16;
+  rrPath(ctx, dx + 2 * 46 - 2, dy - 2, 44, 102, 6); ctx.stroke();
+  ctx.restore();
+  txt(ctx, '▲', dx + 2 * 46 + 20, dy + 120, { size: 20, color: PAL.goldHi, align: 'center', glow: PAL.gold, blur: 10 });
+  wrapText(t('tut.fxnote'), 420, 512, 500, 18, 12.5, { color: 'rgba(160,200,235,0.8)', maxLines: 2 });
+  btn('tutGo', 420, 560, 300, 56, t('tut.go'), { primary: true, size: 16, letter: ls(3), onClick: tutorialGo });
+  btn('tutBack', 736, 560, 180, 56, TUT_FROM === 'run' ? t('armory.back') : t('tut.back'), { size: 13, onClick: () => { SCR = TUT_FROM === 'run' ? 'armory' : 'title'; } });
+  uFooter([['SPACE', t('tut.go')], ['ESC', t('common.back')]], t('brand.ver'));
 }

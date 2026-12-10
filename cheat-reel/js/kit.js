@@ -766,3 +766,27 @@ function post(ctx, o = {}) {
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H); ctx.restore();
   }
 }
+
+/* ------------------------------------------------------------------ face crops */
+/* v2.2 — a face-anchored bust crop.  The character's face box decides WHAT we
+   look at and the anchor decides WHERE it sits, so a 218×110 phone band and a
+   46×82 armory thumbnail both land on the face instead of the chest. */
+function drawFaceCrop(key, x, y, w, h, face, o) {
+  o = o || {};
+  const s = SPR[key];
+  if (!s || !face) return;
+  const fcx = (face[0] + face[1]) / 2 * s.w;
+  const fcy = (face[2] + face[3]) / 2 * s.h;
+  const span = o.span === undefined ? 0.34 : o.span;
+  const k = w / (span * s.w);
+  const dw = s.w * k, dh = s.h * k;
+  const ax = o.anchorX === undefined ? 0.5 : o.anchorX;
+  const ay = o.anchorY === undefined ? 0.46 : o.anchorY;
+  const dx = x + w * ax - fcx * k;
+  const dy = y + h * ay - fcy * k;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  if (o.alpha !== undefined) ctx.globalAlpha *= o.alpha;
+  ctx.drawImage(s.img, dx, dy, dw, dh);
+  ctx.restore();
+}

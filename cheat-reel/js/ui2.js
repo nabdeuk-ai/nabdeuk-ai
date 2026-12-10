@@ -67,11 +67,19 @@ function drawPhoneBattle() {
   uLabel(t('hud.rig'), P(12), rigY + P(10), { size: P(11), color: ready ? PAL.goldHi : C_LABEL });
   if (S.hintPulse > 0) {
     const a = 0.6 + 0.4 * Math.sin(T * 9);
-    txt(ctx, t('battle.tutorial'), W / 2, rigY + P(10), { size: P(11), color: rgba(PAL.goldHi, a), align: 'center', letter: .2 });
+    txt(ctx, t('battle.tutorial2'), W / 2, rigY + P(10), { size: P(10), color: rgba(PAL.goldHi, a), align: 'center', letter: .2 });
+  } else if (S.combo > 0) {
+    txt(ctx, t('hud.combo', { n: S.combo }) + ' ' + t('hud.combobonus', { n: Math.round(Math.min(2, S.combo * 0.07) * 100) }), W / 2, rigY + P(10), { size: P(11), color: PAL.goldHi, align: 'center', letter: .4 });
   } else {
-    txt(ctx, t('hud.combo', { n: S.combo }), W / 2, rigY + P(10), { size: P(11), color: S.combo > 0 ? PAL.goldHi : 'rgba(160,195,225,0.45)', align: 'center', letter: .4 });
+    txt(ctx, t('hud.combo', { n: S.combo }), W / 2, rigY + P(10), { size: P(11), color: 'rgba(160,195,225,0.45)', align: 'center', letter: .4 });
   }
   txt(ctx, ready ? t('hud.rig.ready') + '  ×' + S.nudges : Math.round(S.rig) + '%', W - P(12), rigY + P(10), { size: P(11), color: ready ? PAL.goldHi : C_LABEL, align: 'right', letter: .4 });
+  if (S.badge) {
+    const bk = S.badge.t / S.badge.life;
+    ctx.save(); ctx.globalAlpha = 1 - bk * bk;
+    txt(ctx, S.badge.text, W - P(46), rigY - P(2) - bk * P(8), { size: P(14), color: PAL.goldHi, glow: PAL.gold, blur: 10, align: 'center', letter: .4 });
+    ctx.restore();
+  }
   bar(ctx, P(12), rigY + P(13), W - P(24), P(10), rigv, ready ? PAL.gold : PAL.cyan, { r: 5 });
   if (S.aiming && S.nudges > 0) txt(ctx, t('hud.aim') + ' 0.05×', W / 2, rigY - P(2), { size: P(10), color: PAL.violetHi, align: 'center', letter: .6 });
 
@@ -112,7 +120,8 @@ function drawPhoneBattle() {
   uFx(UILAST_DT); uFloats(UILAST_DT);
   if (S.bossIntro > 0) drawBossIntroPhone(P);
   if (b.over && !b.defeat) drawClearCardPhone(P);
-  if (b.cutinFull) drawSlashCutin(P);
+  if (b.cutinFull && OPT.fx !== 'off') drawSlashCutin(P);
+  if (S.cine) drawCinePhone(P);
   if (b.defeat) {
     ctx.save(); ctx.globalAlpha = clamp(b.defeatT / 1.2, 0, 1);
     ctx.fillStyle = 'rgba(20,2,8,0.62)'; ctx.fillRect(0, 0, W, H);
@@ -120,7 +129,7 @@ function drawPhoneBattle() {
     ctx.restore();
   }
   if (S.paused) drawPausePhone(P);
-  if (UI.codex) drawCodexPhone(P);
+  drawTelemetryPhone(P);
 }
 
 /* v2.1 — 3 bust-up portrait cards.  A matched symbol scales its owner card
@@ -136,7 +145,7 @@ function uAllyRowPhone(P) {
     const x = P(24) + i * (w + P(8));
     const pose = S.battle ? S.battle.heroPose[i] : 0;
     const on = cut && cut.idx === i;
-    const kk = on ? 1 + 0.35 * Math.sin(Math.PI * clamp(cut.t / cut.dur, 0, 1)) : 1;
+    const kk = on ? 1 + 0.35 * Math.sin(Math.PI * clamp(cut.t / cut.dur, 0, 1)) : (pose > 0 ? 1 + 0.03 * Math.sin(Math.PI * clamp(1 - pose, 0, 1)) : 1);
     const cx = x + w / 2, cy = y + h / 2;
     ctx.save();
     ctx.translate(cx, cy); ctx.scale(kk, kk); ctx.translate(-cx, -cy);
@@ -144,8 +153,9 @@ function uAllyRowPhone(P) {
     ctx.fillStyle = 'rgba(6,12,22,0.94)'; ctx.fill();
     ctx.save(); ctx.clip();
     /* bust crop: head + shoulders, drawn bigger than the old full-body strip */
-    const fx0 = d.face[0], fy0 = Math.max(0, d.face[2] - 0.03), fw = d.face[1] - d.face[0], fh = (d.face[3] - d.face[2]) + 0.16;
-    drawSpriteCrop(ctx, d.key, fx0, fy0, fw, fh, x, y, w, h, 1);
+    /* v2.2 — face-anchored bust: the old crop centred on head+chest, which put
+       VAULT-BOUND's vault-door shield in the middle of the card. */
+    drawFaceCrop(d.key, x, y, w, h, d.face, { span: 0.36, anchorY: 0.44 });
     const lg = ctx.createLinearGradient(0, y + h * 0.55, 0, y + h);
     lg.addColorStop(0, 'rgba(4,9,18,0)'); lg.addColorStop(1, 'rgba(4,9,18,0.94)');
     ctx.fillStyle = lg; ctx.fillRect(x, y + h * 0.55, w, h * 0.45);
@@ -158,7 +168,6 @@ function uAllyRowPhone(P) {
     fitText(ctx, d.name, x + w / 2, y + h - P(22), w - P(8), { size: P(11), color: '#eaf5ff', glow: heroColor(c), blur: 5, align: 'center', letter: 0 });
     const hpv = S ? clamp(S.hp / S.maxhp, 0, 1) : 1;
     bar(ctx, x + P(7), y + h - P(12), w - P(14), P(6), hpv, hpv < .3 ? PAL.crim : PAL.em, { r: 3 });
-    if (S.battle) S.battle.heroPose[i] = Math.max(0, pose - 0.05);
     if (on) {
       const text = t('cutin.' + d.id + '.match');
       const bubW = Math.min(w * 1.9, P(190));
@@ -245,14 +254,15 @@ function uEnemyPhone(e, P) {
   if (!e.alive) {
     if (e.deadT < 0.7) {
       ctx.save(); ctx.globalAlpha = 1 - e.deadT / 0.7;
-      stand(e.key, e.x, e.y, e.h * (1 - e.deadT * 0.2), { col: PAL.crim, glow: .1, shadow: false });
+      const sy = Math.max(0.18, 1 - e.deadT / 0.2 * 0.82);
+      stand(e.key, e.x, e.y, e.h, { col: PAL.crim, glow: .1, shadow: false, sy, breathe: false });
       ctx.restore();
     }
     return;
   }
-  const lunge = e.lunge > 0 ? Math.sin((1 - e.lunge / 0.45) * Math.PI) * 14 : 0;
+  const lunge = enemyLungePx(e, 14);
   const jit = e.hit > 0 ? (Math.random() - 0.5) * 6 : 0;
-  stand(e.key, e.x - lunge + jit, e.y, e.h, { col: e.boss ? PAL.gold : PAL.crim, glow: e.boss ? .3 : .2, flash: e.flash });
+  stand(e.key, e.x - lunge + jit, e.y, e.h, { col: e.boss ? PAL.gold : PAL.crim, glow: e.boss ? .3 : .2, flash: e.flash, phase: e.idlePh || 0, sx: e.hit > 0 ? 0.88 : 1, sy: e.hit > 0 ? 1.10 : 1 });
   const py = e.plateY || (e.y - e.h - 92);
   if (e.boss) {
     const bw = W - P(24), bx = P(12);
@@ -416,7 +426,7 @@ function drawPhoneArmory() {
     ctx.stroke(); ctx.restore();
     ctx.save(); rrPath(ctx, 25, y + P(4), P(44), rowH - P(8), 6); ctx.clip();
     ctx.fillStyle = 'rgba(4,9,18,0.9)'; ctx.fillRect(25, y + P(4), P(44), rowH - P(8));
-    drawSpriteCrop(ctx, d.key, d.face[0], d.face[2], d.face[1] - d.face[0], d.face[3] - d.face[2], 25, y + P(4), P(44), rowH - P(8), 1);
+    drawFaceCrop(d.key, 25, y + P(4), P(44), rowH - P(8), d.face, { span: 0.3, anchorY: 0.44 });
     ctx.restore();
     fitText(ctx, d.name, 25 + P(54), y + P(20), W - 130, { size: P(13), color: '#eaf5ff', glow: heroColor(c), blur: 6, align: 'left', letter: .2 });
     fitText(ctx, uCharLineShort(c), 25 + P(54), y + P(37), W - 130, { size: P(11), color: heroColor(c), align: 'left', letter: .2 });
@@ -652,6 +662,8 @@ function drawShopCardP(x, y, w, h, item, slot, idx, P) {
   fitText(ctx, itemName(item), x + P(50), y + P(16), w - P(58), { size: P(12), color: '#f2f8ff', glow: col, blur: 6, align: 'left', letter: .2 });
   txt(ctx, t('rar.' + item.rar.toLowerCase()) + ' · ' + t(ITEM_TAG[item.tag] || 'tag.luck'), x + P(50), y + P(32), { size: P(9), color: col, align: 'left', letter: .2 });
   wrapText(t(ITEM_DESC[item.id]), x + P(10), y + P(50), w - P(20), P(15), P(10), { color: 'rgba(200,228,250,0.9)', maxLines: 2 });
+  const pl = shopProjLine(item);
+  if (pl) txt(ctx, pl, x + P(10), y + h - P(74), { size: P(9), color: PAL.violetHi, align: 'left', letter: .2 });
   hairline(ctx, x + P(8), y + h - P(64), w - P(16), 'rgba(255,215,150,0.18)');
   coinFace(ctx, x + P(18), y + h - P(58), P(7), 1);
   txt(ctx, fmt(item.price), x + P(30), y + h - P(58), { size: P(13), color: afford ? '#ffe6a8' : '#ff8a9a', align: 'left' });
@@ -718,31 +730,58 @@ function drawPhoneOptions() {
   txt(ctx, t('options.language'), P(24), y, { size: P(13), color: PAL.gold });
   y += P(12);
   LANGS.forEach((lg, i) => {
-    const bw = (W - P(48) - P(12)) / 2, bh = P(56), bx = P(24) + (i % 2) * (bw + P(12)), by = y + ((i / 2) | 0) * (bh + P(11));
+    const bw = (W - P(48) - P(12)) / 2, bh = P(40), bx = P(24) + (i % 2) * (bw + P(12)), by = y + ((i / 2) | 0) * (bh + P(8));
     const sel = LANG === lg;
     ctx.save(); rrPath(ctx, bx, by, bw, bh, 8);
     ctx.fillStyle = sel ? 'rgba(37,232,255,0.2)' : 'rgba(10,20,34,0.88)'; ctx.fill();
     ctx.strokeStyle = sel ? PAL.cyan : 'rgba(95,155,205,0.35)'; ctx.lineWidth = sel ? 2 : 1; ctx.stroke(); ctx.restore();
-    txt(ctx, LANG_LABEL[lg], bx + bw / 2, by + bh / 2 + 1, { size: P(15), color: sel ? '#eafcff' : 'rgba(210,235,252,0.85)', align: 'center' });
+    txt(ctx, LANG_LABEL[lg], bx + bw / 2, by + bh / 2 + 1, { size: P(14), color: sel ? '#eafcff' : 'rgba(210,235,252,0.85)', align: 'center' });
     hot('pl' + lg, bx, by, bw, bh, () => { applyLang(lg); saveOpts(); sfx('click', .6); });
   });
-  y += 2 * (P(56) + P(11)) + P(11);
-  hairline(ctx, P(24), y, W - P(48));
-  y += P(28);
+  y += 2 * (P(40) + P(8));
   uSlider('pcrt', P(24), y, W - P(48), OPT.crt, t('options.crt'), PAL.cyan, P(12));
-  y += P(54);
-  uToggle('pshake', P(24), y, W - P(48), t('options.shake'), OPT.shake, v => { OPT.shake = v; }, P(12));
-  y += P(58);
+  y += P(44);
   uSlider('pbgm', P(24), y, W - P(48), OPT.bgm, t('options.bgm'), PAL.gold, P(12));
-  y += P(54);
+  y += P(44);
   uSlider('psfx', P(24), y, W - P(48), OPT.sfx, t('options.sfx'), PAL.mag, P(12));
-  y += P(54);
+  y += P(44);
+  uToggle('pshake', P(24), y, W - P(48), t('options.shake'), OPT.shake, v => { OPT.shake = v; }, P(12));
+  y += P(44);
   if (HAPTIC_OK) uToggle('phaptic', P(24), y, W - P(48), t('options.haptic'), OPT.haptic, v => { OPT.haptic = v; if (v) vibrate(20); }, P(12));
-  else txt(ctx, t('options.haptic.off'), 24, y + P(20), { size: P(12), color: 'rgba(160,200,235,0.6)', align: 'left' });
-  y += P(60);
-  btn('p_erase', 24, y, W - 48, P(56), t('options.erase'), { size: P(13), onClick: () => { clearRun(); SHOPMSG = { text: t('options.erased'), t: 0 }; sfx('deny', .6); } });
-  if (SHOPMSG) txt(ctx, SHOPMSG.text, W / 2, y + P(76), { size: P(12), color: PAL.goldHi, align: 'center' });
-  btn('p_optback', 24, H - P(96), W - 48, P(72), t('options.back'), { primary: true, size: P(17), onClick: () => { SCR = OPT_BACK === 'battle' ? 'battle' : OPT_BACK === 'runmap' ? 'map' : 'title'; if (SCR === 'battle' && S) S.paused = true; } });
+  else txt(ctx, t('options.haptic.off'), P(24), y + P(16), { size: P(11), color: 'rgba(160,200,235,0.6)', align: 'left' });
+  y += P(48);
+
+  /* v2.2 — presentation: cut-in level, animation speed, timing overlay */
+  txt(ctx, t('options.fx'), P(24), y, { size: P(12), color: PAL.gold });
+  y += P(10);
+  FX_LEVELS.forEach((lv, i) => {
+    const bw = (W - P(48) - P(16)) / 3, bh = P(38), bx = P(24) + i * (bw + P(8)), by = y;
+    const sel = (OPT.fx || 'full') === lv;
+    ctx.save(); rrPath(ctx, bx, by, bw, bh, 7);
+    ctx.fillStyle = sel ? 'rgba(255,205,120,0.22)' : 'rgba(10,20,34,0.85)'; ctx.fill();
+    ctx.strokeStyle = sel ? PAL.gold : 'rgba(95,155,205,0.35)'; ctx.lineWidth = sel ? 2 : 1; ctx.stroke(); ctx.restore();
+    txt(ctx, t('options.fx.' + lv), bx + bw / 2, by + bh / 2 + 1, { size: P(12), color: sel ? PAL.goldHi : 'rgba(205,232,252,0.82)', align: 'center' });
+    hot('pfx' + lv, bx, by, bw, bh, () => { OPT.fx = lv; saveOpts(); sfx('click', .6); });
+  });
+  y += P(54);
+  txt(ctx, t('options.anim'), P(24), y, { size: P(12), color: PAL.gold });
+  [1, 1.5].forEach((v, i) => {
+    const bw = P(64), bh = P(38), bx = P(24) + i * (bw + P(8)), by = y + P(8);
+    const sel = (OPT.anim || 1) === v;
+    ctx.save(); rrPath(ctx, bx, by, bw, bh, 7);
+    ctx.fillStyle = sel ? 'rgba(37,232,255,0.18)' : 'rgba(10,20,34,0.85)'; ctx.fill();
+    ctx.strokeStyle = sel ? PAL.cyan : 'rgba(95,155,205,0.35)'; ctx.lineWidth = sel ? 2 : 1; ctx.stroke(); ctx.restore();
+    txt(ctx, '×' + (v === 1 ? '1' : '1.5'), bx + bw / 2, by + bh / 2 + 1, { size: P(12), color: sel ? '#eafcff' : 'rgba(205,232,252,0.82)', align: 'center' });
+    hot('panim' + v, bx, by, bw, bh, () => { OPT.anim = v; saveOpts(); sfx('click', .6); });
+  });
+  uToggle('ptele', W / 2 + P(10), y + P(16), W / 2 - P(36), t('options.tele'), OPT.tele, v => { OPT.tele = v; }, P(10));
+  y += P(56);
+
+  const halfW = (W - P(48) - P(12)) / 2;
+  btn('p_erase', P(24), y, halfW, P(44), t('options.erase'), { size: P(12), onClick: () => { clearRun(); SHOPMSG = { text: t('options.erased'), t: 0 }; sfx('deny', .6); } });
+  btn('p_tut', P(24) + halfW + P(12), y, halfW, P(44), t('options.tut'), { size: P(12), onClick: () => gotoTutorial('menu') });
+  if (SHOPMSG) txt(ctx, SHOPMSG.text, W / 2, y + P(56), { size: P(11), color: PAL.goldHi, align: 'center' });
+  btn('p_optback', 24, H - P(88), W - 48, P(66), t('options.back'), { primary: true, size: P(16), onClick: () => { SCR = OPT_BACK === 'battle' ? 'battle' : OPT_BACK === 'runmap' ? 'map' : 'title'; if (SCR === 'battle' && S) S.paused = true; } });
 }
 
 /* ------------------------------------------------------------ phone end */
@@ -770,7 +809,10 @@ function drawPhoneCrumbs(P, title) {
   g.addColorStop(0, 'rgba(3,6,13,0.96)'); g.addColorStop(1, 'rgba(3,6,13,0)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, P(60));
   neonText(ctx, 'CHEAT REEL', P(14), P(36), { font: 'Cinzel', weight: 900, size: P(14), color: '#ffe8b4', glow: 'rgba(255,180,70,0.85)', blur: 10, align: 'left', letter: .6 });
-  txt(ctx, title, W - P(14), P(36), { size: P(11), color: 'rgba(170,215,245,0.85)', align: 'right', letter: .4 });
+  /* v2.2 — the codex button exists on every phone screen, not only in battle */
+  const cw = P(46);
+  uChip('pc_codex', W - P(14) - cw, P(8), cw, P(34), t('hud.codex'), PAL.violet, () => { UI.codex = !UI.codex; }, { size: P(9) });
+  txt(ctx, title, W - P(14) - cw - P(8), P(30), { size: P(10), color: 'rgba(170,215,245,0.85)', align: 'right', letter: .2 });
 }
 
 /* ------------------------------------------------------------ phone symbol tip */
@@ -798,6 +840,7 @@ function uiRender(dt) {
   if (MODE === 'phone') {
     switch (scr) {
       case 'title': drawPhoneTitle(); break;
+      case 'tutorial': drawPhoneTutorial(); break;
       case 'armory': drawPhoneArmory(); break;
       case 'options': drawPhoneOptions(); break;
       case 'map': drawPhoneMap(); break;
@@ -810,6 +853,7 @@ function uiRender(dt) {
   } else {
     switch (scr) {
       case 'title': drawDeskTitle(); break;
+      case 'tutorial': drawDeskTutorial(); break;
       case 'armory': drawDeskArmory(); break;
       case 'options': drawDeskOptions(); break;
       case 'map': drawDeskMap(); break;
@@ -820,8 +864,142 @@ function uiRender(dt) {
       default: drawDeskTitle();
     }
   }
+  /* v2.2 — the codex is drawn once, above whatever screen is up (battle, map,
+     shop, armory, options, title), instead of only inside the battle pass. */
+  if (UI.codex) {
+    if (MODE === 'phone') drawCodexPhone((n) => n / PXS);
+    else drawCodex();
+  }
   // tooltip overlay (desktop hover / phone tap)
   if (!UI.codex && UI.tip) { if (MODE === 'phone') uPhoneTip(); else uTooltip(); }
 }
 
 let UILAST_DT = 0.016;
+
+/* ==================================================================
+   v2.2 — cinematic cut-in (phone)
+   Major triggers take a front band (y 8–92%, 12 px letterboxes) with the face
+   at 1.6× and a dialogue strip at 72–82%; the two low-priority triggers (cross
+   hand, nudge reversal) only get a compact card in the top-right corner.
+   Touch passes straight through: the band is drawn, never hit-tested.
+   ================================================================== */
+function drawCinePhone(P) {
+  const c = S && S.cine;
+  if (!c) return;
+  const { tIn, tOut } = cinePhases(c);
+  const a = Math.min(tIn, 1 - tOut);
+  if (a <= 0.001) return;
+  const compact = !c.big;
+  if (compact) {
+    const w = Math.round(W * 0.34), h = Math.round(H * 0.16);
+    const x = W - P(12) - w + (1 - easeOut(tIn)) * (w + P(20)) - easeInPow(tOut, 3) * (w + P(20));
+    const y = P(96);
+    ctx.save();
+    ctx.globalAlpha = a;
+    panel(ctx, x, y, w, h, { r: 10, stroke: 'rgba(255,205,120,0.8)', glow: 'rgba(255,170,50,0.45)' });
+    ctx.save(); ctx.beginPath(); ctx.rect(x + 2, y + 2, w - 4, h - 4); ctx.clip();
+    drawCineArt(CINE_ART[c.who], x + 2, y + 2, w - 4, (h - 4) * 0.82, { zoom: 1.06, cx: 0.5, cy: 0.3 });
+    ctx.restore();
+    const cover = ctx.createLinearGradient(0, y + h * 0.5, 0, y + h);
+    cover.addColorStop(0, 'rgba(3,6,13,0)'); cover.addColorStop(1, 'rgba(3,6,13,0.95)');
+    ctx.fillStyle = cover; ctx.fillRect(x + 2, y + h * 0.5, w - 4, h * 0.5 - 2);
+    fitText(ctx, cineTagText(c), x + P(10), y + h - P(24), w - P(20), { size: P(10), color: PAL.goldHi, align: 'left', letter: .8 * PXS });
+    fitText(ctx, c.line, x + P(10), y + h - P(9), w - P(20), { size: P(12), color: '#eaf6ff', align: 'left', letter: 0 });
+    ctx.restore();
+    return;
+  }
+  const bandTop = Math.round(H * 0.08), bandBot = Math.round(H * 0.92);
+  const bh = bandBot - bandTop;
+  const bx = P(12), bw = W - P(24);
+  const slide = (1 - easeOut(tIn)) * (W - bx + P(14)) - easeInPow(tOut, 3) * (W - bx + P(14));
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.fillStyle = 'rgba(2,4,10,0.55)';
+  ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(bx, bandTop, bw, bh); ctx.clip();
+  /* the stage slides in from the right as one plate */
+  ctx.translate(slide, 0);
+  ctx.fillStyle = '#04070f';
+  ctx.fillRect(bx, bandTop, bw, bh);
+  drawCineArt(CINE_ART[c.who], bx, bandTop, bw, bh, { zoom: 1.6, cx: 0.5, cy: 0.38 });
+  /* letterbox + dialogue plate */
+  /* dialogue strip sits exactly in the 72–82% band the board specified */
+  const plateH = Math.round(H * 0.10);
+  const plateY = Math.round(H * 0.72);
+  const pg = ctx.createLinearGradient(0, plateY - plateH * 0.8, 0, plateY + plateH);
+  pg.addColorStop(0, 'rgba(3,6,13,0)');
+  pg.addColorStop(0.4, 'rgba(3,6,13,0.88)');
+  pg.addColorStop(1, 'rgba(3,6,13,0.98)');
+  ctx.fillStyle = pg;
+  ctx.fillRect(bx, plateY - plateH * 0.8, bw, plateH * 1.9);
+  fitText(ctx, cineTagText(c), bx + P(16), plateY + P(6), bw - P(32), { size: P(10), color: PAL.goldHi, align: 'left', letter: 1.4 * PXS });
+  const nameMap = { knight: DEF.knight.name, jester: DEF.jester.name, oracle: DEF.oracle.name, warden: t('enemy.warden'), duelist: t('role.elite') };
+  fitText(ctx, nameMap[c.who] || '', bx + P(16), plateY + P(32), bw - P(32), { font: 'Cinzel', size: P(19), weight: 900, color: '#fff6e2', glow: PAL.gold, blur: 12, align: 'left', letter: 1 });
+  if (c.line) fitText(ctx, c.line, bx + P(16), plateY + P(58), bw - P(32), { size: P(15), color: '#eaf6ff', align: 'left', letter: 0.2 });
+  /* frame edges */
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = 'rgba(255,205,120,0.85)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(bx, bandTop); ctx.lineTo(bx + bw, bandTop); ctx.moveTo(bx, bandBot); ctx.lineTo(bx + bw, bandBot); ctx.stroke();
+  ctx.restore();
+  ctx.restore();
+  ctx.restore();
+}
+
+/* ------------------------------------------------------------------ telemetry (phone) */
+function drawTelemetryPhone(P) {
+  if (!OPT.tele || !S || !S.battle) return;
+  const b = S.battle;
+  const lines = [
+    t('tele.aim', { n: Math.max(0, 4.5 - (S.aimT || 0)).toFixed(1) }) + ' · ' + (S.enemyScale || 1).toFixed(2) + '×',
+    t('tele.nudge', { n: b.nudgeAnim ? Math.round(b.nudgeAnim.t / b.nudgeAnim.dur * 140) : 0 }),
+    t('tele.hi', { n: Math.round(Math.max(0, b.matchOn) / 0.35 * 350) }),
+    t('tele.cine', { n: S.cine ? Math.round(S.cine.t * 1000) : 0 }) + ' · ' + CINE_COUNT,
+    t('tele.combo', { n: (1 + Math.min(2, S.combo * 0.07)).toFixed(2) })
+  ];
+  const x = P(12), y = P(96), w = P(150), h = P(12) + lines.length * P(11);
+  if (y + h > CABLIVE.y) return;
+  ctx.save(); ctx.globalAlpha = 0.9;
+  panel(ctx, x, y, w, h, { r: 6, stroke: 'rgba(120,255,220,0.45)', shadowBlur: 4 });
+  lines.forEach((l, i) => txt(ctx, l, x + P(6), y + P(10) + i * P(11), { size: P(9), color: 'rgba(170,255,230,0.92)', align: 'left', letter: 0 }));
+  ctx.restore();
+}
+
+/* ------------------------------------------------------------------ tutorial (phone) */
+function drawPhoneTutorial() {
+  const P = (n) => n / PXS;
+  drawBackground(ctx, 'bg_vault', T, { zoom: 1.03, dim: .78 });
+  dust(ctx, T, 14, .4);
+  drawPhoneCrumbs(P, t('tut.title'));
+  let y = P(70);
+  neonText(ctx, t('tut.title'), P(24), y, { font: 'Cinzel', weight: 900, size: P(24), color: '#fff3d4', glow: PAL.gold, blur: 16, align: 'left', letter: 1 });
+  y += P(20);
+  wrapText(t('tut.lead'), P(24), y, W - P(48), P(18), P(12), { color: 'rgba(208,232,252,0.9)', maxLines: 2 });
+  y += P(46);
+  const rows = [['tut.s1.t', 'tut.s1.d'], ['tut.s2.t', 'tut.s2.d'], ['tut.s3.t', 'tut.s3.d']];
+  const rowH = P(86);
+  rows.forEach(([tk, dk], i) => {
+    ctx.save(); rrPath(ctx, P(16), y, W - P(32), rowH, 10);
+    ctx.fillStyle = 'rgba(10,20,36,0.82)'; ctx.fill();
+    ctx.strokeStyle = i === 1 ? 'rgba(255,205,120,0.6)' : 'rgba(90,150,200,0.28)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+    txt(ctx, t(tk), P(30), y + P(22), { size: P(12), color: i === 1 ? PAL.goldHi : PAL.cyanHi, align: 'left', letter: .4 });
+    wrapText(t(dk), P(30), y + P(42), W - P(60), P(16), P(11), { color: 'rgba(200,228,250,0.9)', maxLines: 2 });
+    y += rowH + P(8);
+  });
+  /* reel 3 is the one that is set */
+  const dx = P(24), dy = y + P(6);
+  for (let cc = 0; cc < 3; cc++) {
+    for (let r = 0; r < 3; r++) {
+      const sym = cc === 2 ? (r === 0 ? 'chip' : 'seven') : ['sword', 'bolt', 'star', 'dice', 'goblet', 'chip'][(cc * 3 + r) % 6];
+      drawSymbolTile(ctx, sym, dx + cc * P(46), dy + r * P(32), P(40), P(28), { symScale: .48, pay: r === 1 });
+    }
+  }
+  ctx.save();
+  ctx.strokeStyle = PAL.gold; ctx.lineWidth = 2.2; ctx.shadowColor = PAL.gold; ctx.shadowBlur = 14;
+  rrPath(ctx, dx + 2 * P(46) - 2, dy - 2, P(44), P(96), 6); ctx.stroke();
+  ctx.restore();
+  txt(ctx, '▲', dx + 2 * P(46) + P(20), dy + P(112), { size: P(18), color: PAL.goldHi, align: 'center', glow: PAL.gold, blur: 8 });
+  wrapText(t('tut.fxnote'), P(196), dy + P(14), W - P(220), P(16), P(11), { color: 'rgba(160,200,235,0.82)', maxLines: 3 });
+  btn('p_tutgo', P(16), H - P(150), W - P(32), P(72), t('tut.go'), { primary: true, size: P(18), letter: ls(2), onClick: tutorialGo });
+  btn('p_tutback', P(16), H - P(72), W - P(32), P(56), TUT_FROM === 'run' ? t('armory.back') : t('tut.back'), { size: P(13), onClick: () => { SCR = TUT_FROM === 'run' ? 'armory' : 'title'; } });
+}
