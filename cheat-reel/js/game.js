@@ -1092,6 +1092,7 @@ function winWave() {
   const b = S.battle;
   if (b.over) return;
   b.over = true;
+  b.spin.active = false;
   b.clearT = 0;
   b.clearDone = true;
   const reward = Math.round((80 + S.node * 26) * S.stats.goldMul * (1 + S.syn.gilded * 0.25));
@@ -1150,6 +1151,7 @@ function defeat() {
   const b = S.battle;
   if (b.over) return;
   b.over = true; b.defeat = true; b.defeatT = 0;
+  if (b.spin) b.spin.active = false;
   sfx('defeat', 1);
   flash(0.3);
 }
