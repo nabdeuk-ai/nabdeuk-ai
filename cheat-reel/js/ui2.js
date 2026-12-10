@@ -932,7 +932,8 @@ function drawCinePhone(P) {
   pg.addColorStop(0.4, 'rgba(3,6,13,0.88)');
   pg.addColorStop(1, 'rgba(3,6,13,0.98)');
   ctx.fillStyle = pg;
-  ctx.fillRect(bx, plateY - plateH * 0.8, bw, plateH * 1.9);
+  /* the shade runs to the bottom edge so no bright art sits under the line */
+  ctx.fillRect(bx, plateY - plateH * 0.8, bw, (bandTop + bh) - (plateY - plateH * 0.8));
   fitText(ctx, cineTagText(c), bx + P(16), plateY + P(6), bw - P(32), { size: P(10), color: PAL.goldHi, align: 'left', letter: 1.4 * PXS });
   const nameMap = { knight: DEF.knight.name, jester: DEF.jester.name, oracle: DEF.oracle.name, warden: t('enemy.warden'), duelist: t('role.elite') };
   fitText(ctx, nameMap[c.who] || '', bx + P(16), plateY + P(32), bw - P(32), { font: 'Cinzel', size: P(19), weight: 900, color: '#fff6e2', glow: PAL.gold, blur: 12, align: 'left', letter: 1 });
