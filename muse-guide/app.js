@@ -41,10 +41,25 @@
     var btn = e.target.closest("[data-copy]");
     if (!btn) return;
     var sel = btn.getAttribute("data-copy");
-    var box = sel === ".prompt" ? btn.closest(".tpl").querySelector(".prompt") : $(sel);
+    var box = null;
+    if (sel === ".prompt") box = btn.closest(".tpl") && btn.closest(".tpl").querySelector(".prompt");
+    else if (sel === ".tk-p") box = btn.closest(".tk") && btn.closest(".tk").querySelector(".tk-p");
+    else box = $(sel);
     if (!box) return;
     var text = box.dataset.copyText || box.textContent;
     copyText(text.trim(), btn.getAttribute("data-copy-msg"));
+    // 버튼 자체에 '복사됨!' 피드백
+    var done = btn.getAttribute("data-copied");
+    if (done) {
+      if (!btn.dataset.orig) btn.dataset.orig = btn.textContent.trim();
+      btn.textContent = done;
+      btn.classList.add("is-copied");
+      clearTimeout(btn._copyTimer);
+      btn._copyTimer = setTimeout(function () {
+        btn.textContent = btn.dataset.orig;
+        btn.classList.remove("is-copied");
+      }, 1600);
+    }
   });
 
   /* ---------- template open / close ---------- */
@@ -339,6 +354,128 @@
       );
     });
   }
+
+  /* ---------- 북마크 바 ---------- */
+  (function () {
+    var copyBtn = $("#bmkCopy");
+    var howBtn = $("#bmkHow");
+    var help = $("#bmkHelp");
+    if (copyBtn) {
+      copyBtn.addEventListener("click", function () {
+        copyText(location.href.split("#")[0], "링크를 복사했어요. 브라우저에 붙여 저장하세요.");
+      });
+    }
+    if (howBtn && help) {
+      howBtn.addEventListener("click", function () {
+        var open = howBtn.getAttribute("aria-expanded") === "true";
+        howBtn.setAttribute("aria-expanded", String(!open));
+        help.hidden = open;
+        howBtn.textContent = open ? "북마크 방법" : "방법 접기";
+      });
+    }
+  })();
+
+  /* ---------- 실전 체크리스트 (localStorage) ---------- */
+  (function () {
+    var list = $("#chkList");
+    if (!list) return;
+    var KEY = "mg_chk_v1";
+    var boxes = $$("input[data-chk]", list);
+    var bar = $("#chkBar");
+    var done = $("#chkDone");
+    var msg = $("#chkMsg");
+    var reset = $("#chkReset");
+
+    function load() {
+      try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { return []; }
+    }
+    function save(arr) {
+      try { localStorage.setItem(KEY, JSON.stringify(arr)); } catch (e) {}
+    }
+    function paint() {
+      var n = boxes.filter(function (b) { return b.checked; }).length;
+      var total = boxes.length;
+      if (bar) bar.style.width = (n / total * 100) + "%";
+      if (done) done.textContent = n;
+      if (msg) {
+        msg.textContent =
+          n === 0 ? "— 첫 번째부터 천천히" :
+          n === total ? "— 준비 끝. 이제 시켜 보세요" :
+          n >= total - 3 ? "— 거의 다 왔어요" :
+          n >= 5 ? "— 절반 넘었습니다" : "— 좋아요, 계속";
+      }
+    }
+    var saved = load();
+    boxes.forEach(function (b) {
+      if (saved.indexOf(b.getAttribute("data-chk")) !== -1) b.checked = true;
+      b.addEventListener("change", function () {
+        var arr = boxes.filter(function (x) { return x.checked; }).map(function (x) { return x.getAttribute("data-chk"); });
+        save(arr);
+        paint();
+      });
+    });
+    if (reset) {
+      reset.addEventListener("click", function () {
+        boxes.forEach(function (b) { b.checked = false; });
+        save([]);
+        paint();
+        toast("체크를 초기화했어요.");
+      });
+    }
+    paint();
+  })();
+
+  /* ---------- 상황별 툴킷 필터 ---------- */
+  (function () {
+    var chips = $$(".chip[data-tk]");
+    var cards = $$(".tk[data-tk]");
+    if (!chips.length || !cards.length) return;
+    chips.forEach(function (chip) {
+      chip.addEventListener("click", function () {
+        var f = chip.getAttribute("data-tk");
+        chips.forEach(function (c) { c.classList.toggle("is-on", c === chip); });
+        cards.forEach(function (card) {
+          card.classList.toggle("filtered-out", f !== "all" && card.getAttribute("data-tk") !== f);
+        });
+      });
+    });
+  })();
+
+  /* ---------- 제휴/차단 판별표 ---------- */
+  (function () {
+    var list = $("#mxList");
+    if (!list) return;
+    var rows = $$(".mx-row", list);
+    var chips = $$(".chip[data-mx]");
+    var input = $("#mxSearch");
+    var empty = $("#mxEmpty");
+    var state = "all";
+
+    function apply() {
+      var q = (input && input.value || "").trim().toLowerCase();
+      var shown = 0;
+      rows.forEach(function (row) {
+        var s = row.getAttribute("data-state");
+        var hay = ((row.getAttribute("data-k") || "") + " " + row.textContent).toLowerCase();
+        var okState = state === "all" || s === state;
+        var okQuery = !q || hay.indexOf(q) !== -1;
+        var show = okState && okQuery;
+        row.classList.toggle("is-hidden", !show);
+        if (show) shown++;
+      });
+      if (empty) empty.hidden = shown !== 0;
+    }
+
+    chips.forEach(function (chip) {
+      chip.addEventListener("click", function () {
+        state = chip.getAttribute("data-mx");
+        chips.forEach(function (c) { c.classList.toggle("is-on", c === chip); });
+        apply();
+      });
+    });
+    if (input) input.addEventListener("input", apply);
+    apply();
+  })();
 
   /* ---------- visitor counter (TODAY / TOTAL) ---------- */
   (function () {
