@@ -1381,3 +1381,8 @@ kbd{
   .visit{ padding:0 10px; }
   .topbar-act{ gap:8px; }
 }
+
+/* v4.2 (2026-12-12) · 툴킷 프롬프트 줄바꿈 · 쇼케이스 대표 이미지 크롭 완화 */
+.tk-p{ white-space:pre-line; }
+.show-wide .show-thumb{ aspect-ratio:16/7.2; }
+.show-wide .show-thumb img{ object-position:50% 45%; }
