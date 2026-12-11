@@ -4,11 +4,11 @@
 <meta charset="utf-8" />
 <script>window.__errs=[];window.addEventListener("error",function(e){window.__errs.push((e.message||"error")+" @"+(e.filename||"").split("/").pop()+":"+(e.lineno||0));});window.addEventListener("unhandledrejection",function(e){var r=e.reason;window.__errs.push("rejection: "+((r&&(r.message||r))||"unknown"));});</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>뮤즈 사용설명서 | 메타 뮤즈(Meta Muse) 잘 쓰는 법 · 프롬프트 12종 · 픽 10선</title>
-<meta name="description" content="2026년 12월 10일 한국 정식 서비스 오픈. 메타의 개인 AI 에이전트 뮤즈(Meta Muse) 실전 가이드 — 입문 3분, 복붙 프롬프트 12종, 이미지·영상 픽 10선, 국내 작품 3선, 3분 맞춤 테스트. 납득이 | 쉬운 AI 연구소가 직접 써 보고 정리한 비공식 페이지." />
+<title>뮤즈 사용설명서 | 메타 뮤즈(Meta Muse) 잘 쓰는 법 · 프롬프트 12종 · 픽 10선 · 출시 첫날 리포트</title>
+<meta name="description" content="2026년 12월 10일 한국 정식 서비스 오픈. 메타의 개인 AI 에이전트 뮤즈(Meta Muse) 실전 가이드 — 한국 출시 첫날 리포트, 입문 3분, 복붙 프롬프트 12종, 이미지·영상 픽 10선, 국내 작품 3선, 3분 맞춤 테스트. 납득이 | 쉬운 AI 연구소가 직접 써 보고 정리한 비공식 페이지." />
 <meta name="theme-color" content="#141B3C" />
 <meta property="og:title" content="뮤즈 사용설명서 | 메타 뮤즈 잘 쓰는 법" />
-<meta property="og:description" content="🎉 2026.12.10 한국 정식 오픈 · VPN 없이 바로 시작. 입문 3분 + 복붙 프롬프트 12종 + 이미지·영상 픽 10선 + 3분 맞춤 테스트." />
+<meta property="og:description" content="🎉 2026.12.10 한국 정식 오픈 · VPN 없이 바로 시작. 12.11 첫날 리포트 + 입문 3분 + 복붙 프롬프트 12종 + 이미지·영상 픽 10선 + 3분 맞춤 테스트." />
 <meta property="og:type" content="website" />
 <meta property="og:locale" content="ko_KR" />
 <meta property="og:url" content="https://nabdeuk-ai.github.io/nabdeuk-ai/muse-guide/" />
@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
 <link rel="preload" as="image" href="assets/launch_banzai.webp" fetchpriority="high" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-<link rel="stylesheet" href="styles.css?v=8" />
+<link rel="stylesheet" href="styles.css?v=9" />
 <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png?v=2" />
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png?v=2" />
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=2" />
@@ -31,7 +31,8 @@
   "@type": "WebSite",
   "name": "뮤즈 사용설명서",
   "inLanguage": "ko-KR",
-  "description": "메타 뮤즈(Meta Muse) 입문 가이드와 복붙 프롬프트, 맞춤 테스트",
+  "description": "메타 뮤즈(Meta Muse) 입문 가이드와 복붙 프롬프트, 맞춤 테스트, 한국 출시 첫날 리포트",
+  "dateModified": "2026-12-11",
   "author": { "@type": "Organization", "name": "납득이 | 쉬운 AI 연구소", "url": "https://x.com/nabdeuk_ai" }
 }
 </script>
@@ -42,7 +43,7 @@
 <div class="openbar" role="region" aria-label="한국 정식 서비스 오픈 소식">
   <div class="openbar-in">
     <span class="openbar-emoji" aria-hidden="true">🎉</span>
-    <p class="openbar-text"><b>2026.12.10</b> 오늘 <b class="hl">Meta Muse 한국 정식 서비스 오픈!</b></p>
+    <p class="openbar-text"><b>2026.12.10</b> <b class="hl">Meta Muse 한국 정식 오픈</b> · 출시 첫날 리포트 업데이트</p>
     <span class="openbar-sub">VPN 없이 바로 시작</span>
     <span class="openbar-bonus"><span aria-hidden="true">🎁</span> 가입자도 10억 토큰</span>
     <a class="openbar-cta" href="#invite">초대코드 <b>AHDNI2</b> <span aria-hidden="true">→</span></a>
@@ -81,6 +82,7 @@
   </div>
   <div class="mobile-nav" id="mobileNav" hidden>
     <a href="#about">뮤즈란</a>
+    <a href="#day1">출시 첫날</a>
     <a href="#start">3분 입문</a>
     <a href="#formula">프롬프트 공식</a>
     <a href="#templates">템플릿 12</a>
@@ -99,11 +101,12 @@
     <div class="hero-glow g2" aria-hidden="true"></div>
     <div class="wrap hero-in">
       <div class="hero-copy">
-        <p class="eyebrow light">MUSE PLAYBOOK · 2026.12.10 한국 정식 오픈</p>
+        <p class="eyebrow light">MUSE PLAYBOOK · 2026.12.10 한국 정식 오픈 · 12.11 첫날 리포트</p>
         <h1>뮤즈한테<br>일 잘 시키는 법</h1>
         <p class="lead">메타의 개인 AI 에이전트 <b>뮤즈(Meta Muse)</b>는 질문에 답하는 챗봇이 아니에요. 브라우저를 열고, 파일을 만들고, 시킨 일을 끝까지 해 두는 일꾼에 가깝습니다. 이 페이지는 실제로 써 본 기록에서 뽑은 <b>입문 3분 + 복붙 프롬프트 12종 + 픽 10선 + 3분 테스트</b>예요.</p>
         <div class="hero-cta">
           <a class="btn btn-lime" href="#test">3분 만에 내 워크플로우 찾기</a>
+          <a class="btn btn-ghost" href="#day1">출시 첫날 리포트</a>
           <a class="btn btn-ghost" href="#templates">템플릿 12종 보기</a>
         </div>
         <ul class="hero-facts">
@@ -111,6 +114,7 @@
           <li><b>10</b><span>이미지·영상 픽</span></li>
           <li><b>3</b><span>국내 작품</span></li>
           <li><b>12.10</b><span>한국 정식 오픈</span></li>
+          <li><b>12.11</b><span>출시 첫날 리포트</span></li>
         </ul>
       </div>
       <div class="hero-art">
@@ -149,6 +153,120 @@
       <div class="marquee-track">
         <span>캐릭터 일관성</span><i></i><span>와이드 인용 카드</span><i></i><span>제품컷 6단</span><i></i><span>10초 숏폼</span><i></i><span>카드뉴스 세트</span><i></i><span>자료 요약</span><i></i><span>대시보드 아티팩트</span><i></i>
         <span>캐릭터 일관성</span><i></i><span>와이드 인용 카드</span><i></i><span>제품컷 6단</span><i></i><span>10초 숏폼</span><i></i><span>카드뉴스 세트</span><i></i><span>자료 요약</span><i></i><span>대시보드 아티팩트</span><i></i>
+      </div>
+    </div>
+  </section>
+
+  <!-- DAY 1 REPORT -->
+  <section class="sec sec-tint" id="day1">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow">DAY 1 REPORT · 2026.12.10 (목)</p>
+        <h2>문이 열린 날,<br>먼저 부딪힌 것들</h2>
+        <p class="sec-desc">한국 정식 서비스 첫날 하루 동안 확인된 일만 시간순으로 모았습니다. 국내 기자 체험기와 커뮤니티 반응, 메타 공식 안내를 대조했고 확인되지 않은 것은 넣지 않았어요. <b>2026.12.11 업데이트.</b></p>
+      </div>
+
+      <div class="day1-top">
+        <div class="d1"><b>09:00</b><span>메타 공식 발표<br>대기 명단 없이 오픈</span></div>
+        <div class="d1"><b>9곳</b><span>국내 공식 제휴 서비스<br>11번가·무신사·요기요 등</span></div>
+        <div class="d1"><b>10억</b><span>초대코드 토큰<br>가입자 본인에게도</span></div>
+        <div class="d1"><b>48시간</b><span>가입 후 코드 등록 기한<br>지나면 창이 닫힘</span></div>
+      </div>
+
+      <ol class="tl">
+        <li class="tl-item">
+          <span class="tl-time">새벽</span>
+          <div class="tl-body">
+            <h3>앱스토어에 먼저 나타났다</h3>
+            <p>한국 앱스토어 개발자 페이지에 뮤즈가 표시되기 시작했고, 새벽 3시 무렵 “국내 계정으로 로그인된다”는 후기가 커뮤니티에 올라왔습니다. 아침 7~8시대에는 가입 인증과 초대코드 교환 글이 이어졌어요.</p>
+            <span class="src"><b>근거</b> · 클리앙 12/10 07:24·08:48 · 뽐뿌 12/10 02:59</span>
+          </div>
+        </li>
+        <li class="tl-item">
+          <span class="tl-time">09:00</span>
+          <div class="tl-body">
+            <h3>메타가 공식 발표했다</h3>
+            <p>iOS·안드로이드 앱과 <b>muse.ai</b> 웹에서 VPN 없이, 대기 명단 없이 바로 시작. 출시 전까지 필요했던 우회 가입이 이 시각부터 필요 없어졌습니다.</p>
+            <span class="src"><b>근거</b> · 메타 공식 발표 · 조선비즈·디지털타임스 12/10</span>
+          </div>
+        </li>
+        <li class="tl-item">
+          <span class="tl-time">오전</span>
+          <div class="tl-body">
+            <h3>설치 5분, 첫 화면이 먼저 말을 건다</h3>
+            <p>앱을 열면 캐릭터가 먼저 인사하고 부를 이름을 정하게 합니다. 코리아헤럴드 기자가 받은 후보는 ‘척척이·든든이·Muse’ 세 가지였고, 이어서 Gmail·구글 캘린더 연결을 먼저 제안했습니다.</p>
+            <span class="src"><b>근거</b> · 코리아헤럴드 12/10 · 국내 설치 후기 12/10</span>
+          </div>
+        </li>
+        <li class="tl-item">
+          <span class="tl-time">낮</span>
+          <div class="tl-body">
+            <h3>조회는 되고, 실행은 멈췄다</h3>
+            <p>기자들이 같은 날 같은 지점에서 멈췄습니다. KTX 시간·요금·좌석은 조회했지만 본인인증 창이 따로 뜨며 <b>“제가 더 진행할 수 없게 됐어요”</b>라고 멈췄고, 정부24 등본 발급도 완료되지 않았습니다.</p>
+            <span class="src"><b>근거</b> · 뉴스1·비즈니스포스트·코리아헤럴드 12/10</span>
+          </div>
+        </li>
+        <li class="tl-item">
+          <span class="tl-time">오후</span>
+          <div class="tl-body">
+            <h3>초대코드가 X와 커뮤니티를 덮었다</h3>
+            <p>X와 클리앙, 스레드에 초대코드가 도배됐습니다. 클리앙의 한 글에는 댓글 200개 넘게 코드 교환이 붙었고, 코드 하나로 초대할 수 있는 인원은 <b>20~30명 안팎</b>으로 알려졌습니다.</p>
+            <span class="src"><b>근거</b> · X 게시물 다수 · 클리앙 12/10 · 앱 초대 안내문</span>
+          </div>
+        </li>
+        <li class="tl-item">
+          <span class="tl-time">저녁</span>
+          <div class="tl-body">
+            <h3>영상은 열려 있었다</h3>
+            <p>12월 초 403으로 막혔던 영상 생성이 출시일에는 열려 있었습니다. 첫날 저녁부터 20초 영상 후기가 올라왔고, 한 이용자는 20초 한 편에 무료 한도 5%가 줄었다고 적었습니다.</p>
+            <span class="src"><b>근거</b> · X @s21walker·@siabarrier69 12/10 · 이용자 개인 측정</span>
+          </div>
+        </li>
+        <li class="tl-item">
+          <span class="tl-time">밤</span>
+          <div class="tl-body">
+            <h3>스레드에서는 190건이 9,569건으로</h3>
+            <p>스레드 한국어 뮤즈 관련 게시물이 전날 190건에서 출시일 9,569건으로 뛰었습니다. 가장 많았던 반응은 <b>“설치는 했는데 첫날 뭘 시켜야 할지 모르겠다”</b>였고, 그 자리를 실전 팁이 채웠습니다.</p>
+            <span class="src"><b>근거</b> · 스레드 공개 게시물 집계(Throk) 12/10</span>
+          </div>
+        </li>
+      </ol>
+
+      <h3 class="d1-h3">첫날 드러난 세 개의 벽</h3>
+      <p class="d1-sub">뮤즈 성능 문제가 아닌 것도 있습니다. 상대 서비스가 문을 닫은 경우예요.</p>
+      <div class="walls">
+        <article class="wall">
+          <span class="w-k">WALL 01</span>
+          <h3>로그인·본인인증 벽</h3>
+          <p>조회까지는 혼자 하고, 사람 확인이 필요한 단계에서 멈춥니다. KTX는 비회원 예매까지 갔지만 간편인증 창에서, 정부24는 모바일 브라우저에서 앱 전용 안내를 만나 멈췄습니다. <b>결제도 이용자가 직접</b> 눌러야 합니다.</p>
+        </article>
+        <article class="wall">
+          <span class="w-k">WALL 02</span>
+          <h3>국내 플랫폼의 차단</h3>
+          <p>쿠팡과 캐치테이블은 에이전트 접속 자체를 막아 상품·식당 조회가 안 됐고, 네이버 쇼핑·예약과 코레일은 로그인 단계에서 막혔습니다. <b>공식 제휴 9곳</b>은 결제 직전까지 자동으로 진행됩니다.</p>
+        </article>
+        <article class="wall">
+          <span class="w-k">WALL 03</span>
+          <h3>초대코드 정보의 과열</h3>
+          <p>10억 토큰과 48시간은 공식 발표문이 아니라 <b>앱 안내문 기준</b>입니다. 코드 하나당 인원 제한이 있고, 코드를 미끼로 로그인·결제 정보를 요구하는 사칭도 있습니다. 코드 없이도 가입과 사용은 됩니다.</p>
+        </article>
+      </div>
+
+      <h3 class="d1-h3">첫날 바로 써먹은 여덟 가지</h3>
+      <p class="d1-sub">제가 12월 10일 하루에 확인해서 남긴 것들입니다. 기자 체험기와 커뮤니티 팁을 제 환경에서 다시 해 본 것도 섞여 있어요.</p>
+      <ol class="tips2">
+        <li><b>1</b><span class="tx"><strong>부를 이름부터 정하기</strong>이후 대화와 기록에 그 이름으로 남습니다. 나중에 바꾸는 것보다 첫 화면에서 정하는 편이 낫습니다.</span></li>
+        <li><b>2</b><span class="tx"><strong>연동은 메타 계정 → Gmail·캘린더 순서</strong>인스타·스레드·왓츠앱은 같은 계정 센터라 따로 로그인할 것이 없습니다.</span></li>
+        <li><b>3</b><span class="tx"><strong>기간은 날짜로 지정</strong>“최근 30개”를 시켰더니 2년 전 고정 게시물이 섞여 나왔습니다. “최근 90일”처럼 날짜로 잘라 주세요.</span></li>
+        <li><b>4</b><span class="tx"><strong>결제는 직접, 로그인은 승인 후</strong>결제 화면은 넘겨받아 직접 누르고, 발송·결제에는 ‘항상 허용’을 걸지 마세요.</span></li>
+        <li><b>5</b><span class="tx"><strong>무료 한도는 화면으로 확인</strong>20초 영상 한 편에 5%씩 줄었다는 개인 측정이 있었습니다. 계정·기능마다 다르니 큰 작업 전에 사용량 화면부터.</span></li>
+        <li><b>6</b><span class="tx"><strong>웹과 데스크탑 앱을 같이 띄우기</strong>서로 다른 계정으로 로그인하면 세션이 겹치지 않아 한 화면에서 두 개가 동시에 돕니다. 첫날 제가 쓴 방식입니다.</span></li>
+        <li><b>7</b><span class="tx"><strong>안드로이드는 기본 비서로 등록</strong>설정 → 기본 어시스턴트에서 뮤즈를 고르면 홈 키를 길게 눌러 바로 부를 수 있습니다(스레드에서 퍼진 팁).</span></li>
+        <li><b>8</b><span class="tx"><strong>영상은 짧은 컷부터</strong>첫날 후기는 20초 안팎이 대부분이었습니다. 긴 한 편보다 짧게 나눠 뽑는 편이 실패했을 때 손해가 적습니다.</span></li>
+      </ol>
+
+      <div class="d1-note">
+        <b>확인하지 못한 것</b> — 출시 첫날 접속 대기열이나 서버 장애가 있었다는 보도는 찾지 못했습니다. 한국 앱스토어 순위 1위 기록도 아직 확인되지 않았습니다(미국은 9월 18일, 일본은 12월 8일 1위). <b>확인된 것</b>은 위 타임라인의 날짜와 출처입니다. 요금·제휴·한도는 바뀔 수 있으니 결정 전에 앱 화면과 공식 페이지를 확인하세요. 첫날 막힌 곳과 안 막힌 곳은 <a href="#start">3분 입문</a>과 <a href="#faq">자주 묻는 것</a>에 이어서 정리해 두었습니다.
       </div>
     </div>
   </section>
@@ -205,10 +323,10 @@
 
       <div class="honest">
         <h3>솔직한 한계 5가지</h3>
-        <p class="honest-sub">과장 없이, 2026년 12월 10일까지 확인한 것만 적었습니다.</p>
+        <p class="honest-sub">과장 없이, 2026년 12월 11일까지 확인한 것만 적었습니다.</p>
         <ol>
           <li><b>한국은 이제 정식 서비스 지역입니다.</b> 2026년 12월 10일 오전 9시부터 한국이 정식 출시 목록에 들어갔어요. 그전에는 미국·캐나다·일본·싱가포르·멕시코·호주·영국·브라질·EU 27개국·스위스 등 36개국만 열려 있어 VPN 우회 가입이 돌았지만, 이제 그럴 필요가 없습니다. iOS App Store의 <b>Meta Muse</b>·구글플레이·웹 <b>muse.ai</b>에서 그대로 시작하면 돼요.</li>
-          <li><b>국내 서비스와의 연결이 약합니다.</b> 이메일·캘린더·인스타그램 같은 글로벌 커넥터 중심이라, 쿠팡·네이버·카카오 연동은 기대하기 어려워요. 국내 작업은 사람이 직접 하거나 다른 도구와 나눠야 합니다.</li>
+          <li><b>국내 서비스와의 연결이 약합니다.</b> 이메일·캘린더·인스타그램 같은 글로벌 커넥터 중심이라, 쿠팡·네이버·카카오 연동은 기대하기 어려워요. 출시 첫날에도 쿠팡·캐치테이블은 접속 자체가 막혔고, 네이버·코레일은 조회까지만 됐습니다. 공식 제휴를 맺은 9곳(11번가·마이리얼트립·무신사·29CM·쏘카·올리브영·요기요·지니뮤직·CJ온스타일·G마켓)은 결제 직전까지 진행됩니다. 국내 작업은 사람이 직접 하거나 다른 도구와 나눠야 합니다.</li>
           <li><b>영상 생성이 막히는 시기가 있었습니다.</b> 12월 4일 403으로 막혔다가 12월 5일 풀렸어요. 이미지가 확실히 강하고, 영상은 계정·시기에 따라 달라집니다.</li>
           <li><b>틀릴 수 있다고 공식 문서에 적혀 있습니다.</b> 그래서 메일 발송·결제·게시는 승인 단계를 거치게 되어 있어요. 자동 승인을 걸어 두는 건 위험합니다.</li>
           <li><b>무료 플랜은 한도가 있습니다.</b> 무료 사용량을 다 쓰면 유료로 올리거나 한도가 돌아올 때까지 기다려야 해요. 유료는 <b>Power 월 $20</b>, <b>Maximum 월 $100</b> 두 단계입니다. 큰 작업은 한 번에 몰아 쓰지 마세요.</li>
@@ -986,8 +1104,12 @@ Tags: 9:16, reel cover, large type, safe area top 1/4, Korean typography.</div>
           <p>중요한 행동 전에는 승인을 요청하도록 설계돼 있고, 한 번 허용·항상 허용·거부를 고를 수 있습니다. 다만 공식 문서도 "부정확하거나 예상 밖 행동을 할 수 있으니 지켜보라"고 안내합니다. 발송·결제·게시는 항상 승인으로 두고, 결과를 확인한 뒤 넘기세요.</p>
         </details>
         <details>
+          <summary>출시 첫날에는 실제로 뭐가 됐고 뭐가 안 됐나요?</summary>
+          <p>되는 것과 안 되는 것이 갈렸습니다. 기자 체험기 기준으로 <b>열차 시간·요금·좌석 조회, 상품 최저가 비교, 항공권 일정 검색, 이메일·일정 확인, 인스타 DM 확인과 답장 초안</b>까지는 됐습니다. <b>KTX 예매는 본인인증 창에서, 정부24 등본 발급은 모바일 앱 전용 안내에서</b> 멈췄고, 쿠팡·캐치테이블은 접속 자체가 막혔습니다. 결제와 전화·문자 대행은 이용자가 직접 해야 합니다. 하루치 시간순 정리는 <a href="#day1">출시 첫날 리포트</a>에 있습니다.</p>
+        </details>
+        <details>
           <summary>이 페이지는 메타 공식 자료인가요?</summary>
-          <p>아닙니다. 납득이 | 쉬운 AI 연구소가 실제 사용 경험과 공개 자료를 바탕으로 만든 비공식 안내입니다. 제품 사양·출시 지역·요금은 바뀌니, 결정 전에 <a href="https://ai.meta.com/muse/" target="_blank" rel="noopener">Meta Muse 공식 페이지</a>와 <a href="https://muse.ai/" target="_blank" rel="noopener">muse.ai</a>를 확인하세요. 확인 시점은 2026년 12월 10일입니다.</p>
+          <p>아닙니다. 납득이 | 쉬운 AI 연구소가 실제 사용 경험과 공개 자료를 바탕으로 만든 비공식 안내입니다. 제품 사양·출시 지역·요금은 바뀌니, 결정 전에 <a href="https://ai.meta.com/muse/" target="_blank" rel="noopener">Meta Muse 공식 페이지</a>와 <a href="https://muse.ai/" target="_blank" rel="noopener">muse.ai</a>를 확인하세요. 확인 시점은 2026년 12월 11일입니다.</p>
         </details>
       </div>
     </div>
@@ -999,7 +1121,7 @@ Tags: 9:16, reel cover, large type, safe area top 1/4, Korean typography.</div>
   <div class="wrap foot-in">
     <div>
       <p class="foot-brand">뮤즈 사용설명서 <span>MUSE PLAYBOOK</span></p>
-      <p class="foot-note">2026.12.10 한국 정식 오픈 확인 · 납득이 | 쉬운 AI 연구소</p>
+      <p class="foot-note">2026.12.11 업데이트 · 한국 정식 오픈(12.10) 확인 · 납득이 | 쉬운 AI 연구소</p>
     </div>
     <div class="foot-links">
       <a href="https://x.com/nabdeuk_ai" target="_blank" rel="noopener">X @nabdeuk_ai</a>
