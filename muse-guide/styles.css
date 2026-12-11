@@ -1371,3 +1371,13 @@ kbd{
   .mx-search{ flex:1 1 100%; }
   .mx-filters{ width:100%; }
 }
+
+/* v4.1 (2026-12-12) · [hidden] 보정 + 좁은 데스크톱 내비 여유 */
+.bmk-help[hidden]{ display:none; }
+.mx-empty[hidden]{ display:none; }
+@media (min-width: 1181px) and (max-width: 1360px){
+  .topbar-in{ gap:12px; }
+  .nav a{ padding:8px 8px; font-size:13.5px; }
+  .visit{ padding:0 10px; }
+  .topbar-act{ gap:8px; }
+}
