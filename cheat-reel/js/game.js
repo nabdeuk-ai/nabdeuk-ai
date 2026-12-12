@@ -1,5 +1,5 @@
 /* ==================================================================
-   CHEAT REEL v1.0 — playable core engine
+   CHEAT REEL v2.2.1 — playable core engine
    Canvas 1280×720 · state machine · slot battle · rig/nudge · run map
    ================================================================== */
 'use strict';
@@ -216,6 +216,13 @@ function sfx(name, gain, rate) {
 /* ------------------------------------------------------------------ fx helpers */
 function addFloat(x, y, text, o) {
   if (!S) return;
+  /* v2.2.1 — the phone HUD (wave / gold / HP) is laid out in CSS px while a
+     float's y was logical px, so on a narrow handset a banner or a damage
+     number landed on that row. Keep every battle float below the HUD. */
+  if (MODE === 'phone' && SCR === 'battle' && S.battle) {
+    const B = phoneBands();
+    y = Math.max(y, B.P(B.hudH + 16));
+  }
   S.floats.push(Object.assign({ x, y, text, t: 0, life: 1.0, col: '#fff', crit: false, size: 24, vy: -46 }, o || {}));
 }
 function addFx(o) { if (S) S.fx.push(o); }
@@ -496,7 +503,8 @@ function startSpin() {
   if (isTutorialPreview(S.preview) && S.nudges < 1) {
     S.nudges = 1;
     logLine(t('battle.bonustoken'), PAL.goldHi);
-    addFloat(W / 2, MODE === 'phone' ? 170 : 420, t('hud.rig.ready'), { col: PAL.goldHi, size: MODE === 'phone' ? 20 : 16, life: 1.6 });
+    /* v2.2.1 — anchored to the HUD in CSS px so it clears the wave/gold row */
+    addFloat(W / 2, MODE === 'phone' ? phoneBands().P(phoneBands().hudH + 56) : 420, t('hud.rig.ready'), { col: PAL.goldHi, size: MODE === 'phone' ? 20 : 16, life: 1.6 });
     sfx('charge', 0.8);
   }
   // scrolling strip per column: random filler that lands on the final symbols
@@ -614,7 +622,7 @@ function evaluateGrid(viaNudge) {
   b.hand = findHand(S.reels);
   if (b.hand) {
     logLine(t('battle.hand', { name: t(b.hand.key + '.name') }), PAL.goldHi);
-    addFloat(MODE === 'phone' ? W / 2 : W / 2, MODE === 'phone' ? 150 : 66, t('battle.hand', { name: t(b.hand.key + '.name') }), { col: PAL.goldHi, size: MODE === 'phone' ? 26 : 19, life: 1.4, vy: -4 });
+    addFloat(W / 2, MODE === 'phone' ? phoneBands().P(phoneBands().hudH + 26) : 66, t('battle.hand', { name: t(b.hand.key + '.name') }), { col: PAL.goldHi, size: MODE === 'phone' ? 26 : 19, life: 1.4, vy: -4 });
     flash(0.22); sfx('charge', 0.9); shake(5);
     cineOn('hand', ownerId(b.hand.need[0]));
     if (b.hand.heal) {
@@ -640,11 +648,11 @@ function evaluateGrid(viaNudge) {
     if (tier === 'triple' && sym === 'seven') S.onboarded777 = true;
     b.spinQuality = tier === 'triple' ? (sym === 'seven' ? 'jackpot' : 'triple') : 'pair';
     // v2.1 phone relay cut-in: the symbol's owner leans in with one line
-    if (OPT.fx !== 'off') b.cutin = { idx: CUTIN_OWNER[sym] === undefined ? 0 : CUTIN_OWNER[sym], t: 0, dur: 0.35, sym };
+    if (OPT.fx !== 'off') b.cutin = { idx: CUTIN_OWNER[sym] === undefined ? 0 : CUTIN_OWNER[sym], t: 0, dur: 0.35 / (OPT.anim || 1), sym };
     // v2.1 full-screen diagonal slash on the 777 jackpot / a nudge reversal
     const jackpot = tier === 'triple' && sym === 'seven';
     if ((jackpot || (nudge && createdTriple)) && OPT.fx !== 'off') {
-      b.cutinFull = { t: 0, dur: 0.4, idx: CUTIN_OWNER[sym] === undefined ? 0 : CUTIN_OWNER[sym], key: jackpot ? 'cutin.jackpot' : 'cutin.reversal', sym };
+      b.cutinFull = { t: 0, dur: 0.4 / (OPT.anim || 1), idx: CUTIN_OWNER[sym] === undefined ? 0 : CUTIN_OWNER[sym], key: jackpot ? 'cutin.jackpot' : 'cutin.reversal', sym };
     }
     /* v2.2 — 777 is the one moment allowed to interrupt with a full cut-in, and
        it pays forward: +1 nudge (cap 3) and +30 rig so the next spin can be rigged. */
@@ -663,9 +671,9 @@ function evaluateGrid(viaNudge) {
     if (S.battle.over) return;
     S.statsLine.matches++;
     if (b.spinQuality === 'none') b.spinQuality = 'triple';
-    if (OPT.fx !== 'off') b.cutin = { idx: CUTIN_OWNER[L.sym] === undefined ? 0 : CUTIN_OWNER[L.sym], t: 0, dur: 0.35, sym: L.sym };
+    if (OPT.fx !== 'off') b.cutin = { idx: CUTIN_OWNER[L.sym] === undefined ? 0 : CUTIN_OWNER[L.sym], t: 0, dur: 0.35 / (OPT.anim || 1), sym: L.sym };
     if ((L.sym === 'seven' || (nudge && createdTriple)) && OPT.fx !== 'off') {
-      b.cutinFull = { t: 0, dur: 0.4, idx: CUTIN_OWNER[L.sym] === undefined ? 0 : CUTIN_OWNER[L.sym], key: L.sym === 'seven' ? 'cutin.jackpot' : 'cutin.reversal', sym: L.sym };
+      b.cutinFull = { t: 0, dur: 0.4 / (OPT.anim || 1), idx: CUTIN_OWNER[L.sym] === undefined ? 0 : CUTIN_OWNER[L.sym], key: L.sym === 'seven' ? 'cutin.jackpot' : 'cutin.reversal', sym: L.sym };
     }
     if (L.sym === 'seven') {
       if (b.spinQuality !== 'jackpot') {
@@ -1336,7 +1344,12 @@ function updateAimAt(p) {
   if (SCR !== 'battle' || !S.battle || S.battle.over || S.paused) { S.aiming = false; return; }
   const c = CABLIVE;
   const inReels = p.x >= c.x - 14 && p.x <= c.x + c.w + 14 && p.y >= c.y - 34 && p.y <= c.y + c.h + 34;
-  S.aiming = (inReels || !!S.kbAim) && S.nudges > 0 && !S.battle.spin.active;
+  /* v2.2.1 — the ▲▼ nudge pad sits outside the reel rect, so reaching for it
+     dropped bullet-time the moment the pointer left the reels.  A hit flagged
+     aim:true (desk pad, phone pad, column pills) keeps the 0.05× aim alive. */
+  const hz = inReels ? null : hitTest(p);
+  const onNudge = !!(hz && hz.aim);
+  S.aiming = (inReels || onNudge || !!S.kbAim) && S.nudges > 0 && !S.battle.spin.active;
 }
 window.addEventListener('pointerup', () => { MOUSE.down = false; DRAG = null; });
 canvas.addEventListener('pointerleave', () => { MOUSE.x = -999; MOUSE.y = -999; if (S && !S.kbAim) S.aiming = false; });

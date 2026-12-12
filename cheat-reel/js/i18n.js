@@ -1207,7 +1207,7 @@ Object.assign(I18N.zh, {
    ZH ≤12 characters), presentation options, multiplier breakdown
    ================================================================== */
 Object.assign(I18N.en, {
-  'brand.ver': 'v2.2 · DEMO BUILD',
+  'brand.ver': 'v2.2.1 · DEMO BUILD',
   'menu.tut': 'HOW TO PLAY',
   'tut.title': 'HOW TO RIG',
   'tut.lead': 'Spin the 3×3, then bend one reel into a line.',
@@ -1278,7 +1278,7 @@ Object.assign(I18N.en, {
   'codex.hint': 'ESC OR × TO CLOSE'
 });
 Object.assign(I18N.ko, {
-  'brand.ver': 'v2.2 · 데모 빌드',
+  'brand.ver': 'v2.2.1 · 데모 빌드',
   'menu.tut': '조작법',
   'tut.title': '조작법',
   'tut.lead': '3×3 릴을 돌린 뒤, 한 열을 비틀어 한 줄을 만드세요.',
@@ -1349,7 +1349,7 @@ Object.assign(I18N.ko, {
   'options.tut': '조작법 보기'
 });
 Object.assign(I18N.ja, {
-  'brand.ver': 'v2.2 · デモ版',
+  'brand.ver': 'v2.2.1 · デモ版',
   'menu.tut': '遊び方',
   'tut.title': '操作説明',
   'tut.lead': '3×3リールを回し、1列をずらしてラインを作る。',
@@ -1419,7 +1419,7 @@ Object.assign(I18N.ja, {
   'tele.combo': 'コンボ {n}'
 });
 Object.assign(I18N.zh, {
-  'brand.ver': 'v2.2 · 演示版',
+  'brand.ver': 'v2.2.1 · 演示版',
   'menu.tut': '玩法',
   'tut.title': '操作说明',
   'tut.lead': '转动3×3转轮，再把一列微调成一条线。',

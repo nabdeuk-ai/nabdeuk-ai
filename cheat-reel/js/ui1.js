@@ -112,7 +112,7 @@ function uGlyphBtn(id, x, y, w, h, glyph, col, fn, o) {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(glyph, x + w / 2, y + h / 2 + 1);
   ctx.restore();
-  if (fn) hot(id, x, y, w, h, () => { sfx('click', .5); fn(); });
+  if (fn) hot(id, x, y, w, h, () => { sfx('click', .5); fn(); }, o.aim ? { aim: true } : undefined);
 }
 
 /* ------------------------------------------------------------ fx + floats */
@@ -486,10 +486,10 @@ function drawDeskBattle() {
     ctx.fillStyle = sel ? 'rgba(255,205,120,0.9)' : 'rgba(10,18,32,0.9)'; ctx.fill();
     ctx.strokeStyle = sel ? '#fff3d4' : 'rgba(140,180,220,0.4)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
     txt(ctx, String(c + 1), bx + 15, spinY + 31, { size: TY.micro, color: sel ? '#1a1204' : C_LABEL, align: 'center' });
-    hot('nsel' + c, bx, spinY + 20, 30, 22, () => { NUDGESEL = c; sfx('click', .4); });
+    hot('nsel' + c, bx, spinY + 20, 30, 22, () => { NUDGESEL = c; sfx('click', .4); }, { aim: true });
   });
-  uGlyphBtn('npadUp', npx + 108, spinY + 8, 52, 28, '▲', PAL.gold, () => nudgeColumn(NUDGESEL, -1), { pulse: S.hintPulse > 0 });
-  uGlyphBtn('npadDn', npx + 108, spinY + 38, 52, 28, '▼', PAL.gold, () => nudgeColumn(NUDGESEL, 1));
+  uGlyphBtn('npadUp', npx + 108, spinY + 8, 52, 28, '▲', PAL.gold, () => nudgeColumn(NUDGESEL, -1), { pulse: S.hintPulse > 0, aim: true });
+  uGlyphBtn('npadDn', npx + 108, spinY + 38, 52, 28, '▼', PAL.gold, () => nudgeColumn(NUDGESEL, 1), { aim: true });
 
   const rx = DL.rightX, rw = DL.rightW;
   uPreviewPanel(rx, 76, rw, 76);

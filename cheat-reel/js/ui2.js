@@ -114,8 +114,8 @@ function drawPhoneBattle() {
   });
   const nx2 = W - P(12) - nw;
   const half = (ctrlH - P(9)) / 2;
-  uGlyphBtn('p_nup', nx2, ctrlY, nw, half, '▲', PAL.gold, () => nudgeColumn(NUDGESEL, -1), { pulse: S.hintPulse > 0 || ready });
-  uGlyphBtn('p_ndn', nx2, ctrlY + half + P(9), nw, half, '▼', PAL.gold, () => nudgeColumn(NUDGESEL, 1));
+  uGlyphBtn('p_nup', nx2, ctrlY, nw, half, '▲', PAL.gold, () => nudgeColumn(NUDGESEL, -1), { pulse: S.hintPulse > 0 || ready, aim: true });
+  uGlyphBtn('p_ndn', nx2, ctrlY + half + P(9), nw, half, '▼', PAL.gold, () => nudgeColumn(NUDGESEL, 1), { aim: true });
 
   uFx(UILAST_DT); uFloats(UILAST_DT);
   if (S.bossIntro > 0) drawBossIntroPhone(P);
@@ -469,9 +469,11 @@ function drawPhoneArmory() {
     ctx.strokeStyle = sel ? a.col : 'rgba(90,150,200,0.28)'; ctx.lineWidth = sel ? 2 : 1; ctx.stroke(); ctx.restore();
     ctx.save(); ctx.globalAlpha = ok ? 1 : .38;
     txt(ctx, t(a.key), bx + P(8), y + P(15), { size: P(11), color: '#e6f2ff', align: 'left', letter: .2 });
-    txt(ctx, t(a.fx), bx + P(8), y + P(30), { size: P(10), color: 'rgba(170,212,240,0.8)', align: 'left', letter: 0 });
+    /* v2.2.1 — the red HOUSE ONLY tag used to sit on top of the aura title on
+       this 3-across row; it takes the second line instead of the stat. */
+    if (ok) txt(ctx, t(a.fx), bx + P(8), y + P(30), { size: P(10), color: 'rgba(170,212,240,0.8)', align: 'left', letter: 0 });
+    else txt(ctx, t('armory.houseonly'), bx + P(8), y + P(30), { size: P(10), color: 'rgba(255,140,160,0.95)', align: 'left', letter: 0 });
     ctx.restore();
-    if (!ok) fitText(ctx, t('armory.houseonly'), bx + P(8), y + P(15), bw - P(24), { size: P(10), color: 'rgba(255,140,160,0.9)', align: 'right', letter: 0 });
     hot('pa' + i, bx, y, bw - P(8), P(38), () => {
       if (!ok) { sfx('deny', .6); SHOPMSG = { text: t('armory.noaura'), t: 0 }; return; }
       c.aura = i; saveCrew(); SHOPMSG = { text: t('armory.bought'), t: 0 }; sfx('click', .5);
