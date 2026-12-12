@@ -388,7 +388,11 @@ function uHeader(crumb, opts) {
   uChip('langchip', 1060, 10, 58, 30, LANG.toUpperCase(), PAL.violet, () => gotoOptions(SCR === 'battle' ? 'battle' : (SCR === 'shop' || SCR === 'altar' || SCR === 'map') ? 'runmap' : 'title'), { size: TY.micro });
 
   if (S && !opts.noStats) {
-    pill(ctx, 700, 12, 120, 26, t('hud.wave', { n: S.node }), PAL.cyan, { size: TY.micro, letter: ls(1) });
+    /* v2.2.1 — the demo build says so in the HUD itself: the wave pill carries
+       the DEMO tag and counts to 5, and it widens left instead of crowding the
+       gold/HP cluster. */
+    const wx = DEMO ? 660 : 700, ww = DEMO ? 156 : 120;
+    pill(ctx, wx, 12, ww, 26, waveLabel(S.node), PAL.cyan, { size: TY.micro, letter: ls(1) , color: DEMO ? PAL.cyanHi : undefined });
     coinFace(ctx, 856, 25, 9, 1);
     txt(ctx, fmt(S.gold), 872, 26, { size: 18, color: '#ffe6a8', align: 'left', letter: .4 });
     const hpv = clamp(S.hp / S.maxhp, 0, 1);
@@ -725,6 +729,10 @@ function drawDeskTitle() {
   hairline(ctx, 440, 232, 400, 'rgba(120,200,255,0.25)');
 
   const hasSave = !!localStorage.getItem(RUN_KEY);
+  if (DEMO) {
+    /* v2.2.1 — free demo stamp */
+    pill(ctx, 18, 12, 150, 24, t('demo.badge'), PAL.gold, { size: TY.micro, color: PAL.goldHi, sa: .55, letter: ls(1.6) });
+  }
   uChip('t_lang', 1198, 10, 64, 32, LANG.toUpperCase(), PAL.violet, () => gotoOptions('title'), { size: 12 });
   const items = [{ id: 'new', label: t('menu.new'), act: () => gotoArmory('run'), primary: true }];
   if (hasSave) items.push({ id: 'continue', label: t('menu.continue', { n: saveWave() }), act: continueRun });
@@ -969,7 +977,7 @@ function drawDeskMap() {
   MAP_EDGES.forEach(([a, b]) => {
     const na = nodeById(a), nb = nodeById(b);
     const visited = S.visited.indexOf(a) >= 0 && S.visited.indexOf(b) >= 0;
-    const can = a === S.node && nextNodes(a).indexOf(b) >= 0;
+    const can = a === S.node && nextNodes(a).indexOf(b) >= 0 && !(DEMO && b > DEMO_LAST_WAVE);
     ctx.save();
     ctx.lineWidth = can ? 2.4 : visited ? 1.7 : 1;
     ctx.strokeStyle = can ? 'rgba(140,235,255,0.85)' : visited ? 'rgba(255,205,120,0.4)' : 'rgba(100,150,190,0.18)';
@@ -980,7 +988,8 @@ function drawDeskMap() {
 
   MAP_NODES.forEach(n => {
     const visited = S.visited.indexOf(n.id) >= 0;
-    const can = isReachable(n.id);
+    const locked = DEMO && n.id > DEMO_LAST_WAVE;
+    const can = isReachable(n.id) && !locked;
     const cur = n.id === S.node;
     const col = NODE_COL[n.type];
     const hov = hovered('node' + n.id);
@@ -1004,7 +1013,22 @@ function drawDeskMap() {
       align: 'center', letter: ls(1)
     });
     if (visited && !cur) txt(ctx, '*', n.x - R + 6, n.y - R + 6, { size: 13, color: PAL.gold, align: 'center' });
+    /* v2.2.1 — waves 6–11 are the paid game: they stay on the map as a promise,
+       dimmed and tagged, and tapping one explains instead of loading it. */
+    if (locked) {
+      ctx.save();
+      ctx.setLineDash([4, 4]); ctx.lineDashOffset = -T * 12;
+      ctx.beginPath(); ctx.arc(n.x, n.y, R + 5, 0, TAU);
+      ctx.strokeStyle = 'rgba(255,205,120,0.42)'; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.restore();
+      /* the tag only rides the node the player can actually reach, so the map
+         says where the demo ends without stamping every locked node */
+      if (nextNodes(S.node).indexOf(n.id) >= 0) {
+        pill(ctx, n.x - 33, n.y + R + 22, 66, 16, t('demo.locked'), PAL.gold, { size: 8.5, color: 'rgba(255,225,170,0.85)', sa: .4, letter: ls(1) });
+      }
+    }
     if (can) hot('node' + n.id, n.x - R - 6, n.y - R - 6, R * 2 + 12, R * 2 + 12, () => travel(n.id));
+    else if (locked) hot('node' + n.id, n.x - R - 6, n.y - R - 6, R * 2 + 12, R * 2 + 12 + 22, () => { demoTapLocked(n.id); });
   });
 
   const ab = S.abandonArm;
@@ -1013,7 +1037,73 @@ function drawDeskMap() {
     if (!S.abandonArm) { S.abandonArm = true; sfx('deny', .4); }
     else { endRun(false); }
   });
-  uFooter([['CLICK', t('map.hint')]], 'WAVE ' + S.node + ' / ' + LAST_NODE);
+  uFooter([['CLICK', t('map.hint')]], 'WAVE ' + S.node + ' / ' + waveTotal());
+  if (LOCK_MSG && T < LOCK_MSG.until) {
+    const la = clamp((LOCK_MSG.until - T) / 0.5, 0, 1);
+    ctx.save(); ctx.globalAlpha = la;
+    pill(ctx, 420, 662, 440, 26, LOCK_MSG.text, PAL.gold, { size: 11, color: PAL.goldHi, fill: 'rgba(20,14,6,0.92)', sa: .6, letter: ls(1.4) });
+    ctx.restore();
+  }
+}
+
+/* ------------------------------------------------------------ demo gate */
+/* v2.2.1 — the free demo stops at wave 5: this panel sells the rest without
+   ever asking the player to pay here.  Gold on black, same neon as the house. */
+function drawDeskDemo() {
+  const st = S || {};
+  const a = clamp((T - DEMO_T0) / 0.45, 0, 1);
+  drawBackground(ctx, 'bg_throne', T, { zoom: 1.04, dim: .84 });
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  glowDisc(ctx, 640, 300, 430, 'rgba(255,190,80,0.20)', .9);
+  ctx.restore();
+  dust(ctx, T, 22, .45);
+
+  const px = 236, py = 56, pw = 808, ph = 604;
+  ctx.save(); ctx.globalAlpha = a;
+  panel(ctx, px, py, pw, ph, {
+    r: 14, stroke: 'rgba(255,205,120,0.55)', glow: 'rgba(255,170,50,0.4)', glowBlur: 26,
+    top: 'rgba(20,15,10,0.94)', bot: 'rgba(5,7,12,0.97)'
+  });
+  brackets(ctx, px + 10, py + 10, pw - 20, ph - 20, 34, 'rgba(255,225,170,0.5)', 1.8);
+  ctx.restore();
+
+  neonText(ctx, t('demo.kicker'), 640, py + 36, { size: 11, color: 'rgba(255,222,164,0.85)', glow: 'rgba(255,180,70,0.5)', blur: 8, letter: ls(3.2) });
+  neonText(ctx, t('demo.title'), 640, py + 84, {
+    font: 'Cinzel', weight: 900, size: 40, color: '#fff4d8', glow: PAL.gold, blur: 34, letter: ls(2.4)
+  });
+  neonText(ctx, t('demo.sub'), 640, py + 122, { size: 17, color: PAL.goldHi, glow: 'rgba(255,180,70,0.55)', blur: 12, letter: ls(2.6) });
+  hairline(ctx, px + 150, py + 144, pw - 300, 'rgba(255,205,120,0.3)');
+  txt(ctx, t('demo.stats', { w: DEMO_LAST_WAVE, g: fmt(st.gold || 0), r: (st.relics || []).length }), 640, py + 166, {
+    size: 12, color: 'rgba(214,232,250,0.72)', align: 'center', letter: ls(1.2)
+  });
+
+  /* 2 × 2 — what the paid build adds */
+  panel(ctx, px + 56, py + 186, pw - 112, 204, {
+    r: 10, fill: 'rgba(255,205,120,0.045)', stroke: 'rgba(255,205,120,0.20)', inner: null, shadow: false
+  });
+  const cells = [
+    ['01', t('demo.f1'), t('demo.f1.d')],
+    ['02', t('demo.f2'), t('demo.f2.d')],
+    ['03', t('demo.f3'), t('demo.f3.d')],
+    ['04', t('demo.f4'), t('demo.f4.d')]
+  ];
+  cells.forEach(([num, head, desc], i) => {
+    const cx = i % 2 === 0 ? 316 : 676;
+    const cy = py + 230 + ((i / 2) | 0) * 86;
+    ctx.save();
+    ctx.translate(cx - 20, cy - 5); ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = PAL.gold; ctx.globalAlpha = .85; ctx.fillRect(-3, -3, 6, 6);
+    ctx.restore();
+    txt(ctx, num, cx + 2, cy, { size: 10, color: 'rgba(255,205,120,0.62)', align: 'left', letter: 1.6 });
+    fitText(ctx, head, cx + 26, cy, 300, { size: 16, color: '#f6ead2', align: 'left', letter: ls(1.2) });
+    fitText(ctx, desc, cx + 26, cy + 21, 306, { size: 12, color: 'rgba(198,220,242,0.78)', align: 'left', letter: ls(.6), weight: 600 });
+  });
+
+  neonText(ctx, t('demo.price'), 640, py + 428, { size: 19, color: '#ffd98a', glow: 'rgba(255,170,40,0.6)', blur: 14, letter: ls(1.6) });
+  btn('demo_again', 420, py + 452, 440, 56, t('demo.play'), { primary: true, size: 16, letter: ls(3), onClick: demoAgain });
+  txt(ctx, t('demo.wish'), 640, py + 532, { size: 11.5, color: 'rgba(255,226,176,0.8)', align: 'center', letter: ls(1) });
+  btn('demo_title', 540, py + 550, 200, 32, t('demo.titlebtn'), { size: 11, onClick: gotoTitle });
+  uFooter(null, t('brand.ver'));
 }
 
 /* ------------------------------------------------------------ shop */

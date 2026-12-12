@@ -1489,6 +1489,100 @@ Object.assign(I18N.zh, {
   'tele.combo': '连击 {n}'
 });
 
+/* ==================================================================
+   v2.2.1 — free demo gate (waves 1–5) + full-release panel.
+   Word ban carried over from the store review: no bet / wager / casino /
+   cash / gambling vocabulary in any of the four languages.
+   ================================================================== */
+Object.assign(I18N.en, {
+  'demo.badge': 'DEMO · WAVES 1–5',
+  'hud.wave.demo': 'DEMO · WAVE {n}/5',
+  'demo.kicker': 'v2.2.1 · FREE DEMO',
+  'demo.title': 'DEMO COMPLETE',
+  'demo.sub': 'WAVES 1–5 CLEARED',
+  'demo.stats': 'WAVES {w}/5 · GOLD {g} · RELICS {r}',
+  'demo.f1': 'WAVES 6–10 & THE FINAL BOSS',
+  'demo.f1.d': 'Three phases: mask, nudge flip, gold seizure.',
+  'demo.f2': '40 RELICS',
+  'demo.f2.d': 'From 8 to 40 — five times the build space.',
+  'demo.f3': '32-FRAME ANIMATION',
+  'demo.f3.d': 'Every hero and boss redrawn frame by frame.',
+  'demo.f4': '2× TURBO MODE',
+  'demo.f4.d': 'Clear all ten waves at double speed.',
+  'demo.price': 'FULL GAME · $6.99 / ₩9,900',
+  'demo.play': 'PLAY DEMO AGAIN',
+  'demo.titlebtn': 'TITLE',
+  'demo.wish': 'WISHLIST ON ITCH.IO — GET THE RELEASE ALERT',
+  'demo.locked': 'FULL GAME',
+  'demo.lock.toast': 'WAVES 6–10 CONTINUE IN THE FULL GAME'
+});
+Object.assign(I18N.ko, {
+  'demo.badge': '데모 · 웨이브 1–5',
+  'hud.wave.demo': '데모 · 웨이브 {n}/5',
+  'demo.kicker': 'v2.2.1 · 무료 데모',
+  'demo.title': '데모 완료',
+  'demo.sub': '웨이브 1–5 클리어',
+  'demo.stats': '웨이브 {w}/5 · 골드 {g} · 유물 {r}',
+  'demo.f1': '웨이브 6–10 & 최종 보스',
+  'demo.f1.d': '3페이즈: 차폐 · 넛지 반전 · 골드 압류',
+  'demo.f2': '유물 40종',
+  'demo.f2.d': '8종에서 40종으로 — 빌드 조합이 다섯 배',
+  'demo.f3': '32프레임 풀애니메이션',
+  'demo.f3.d': '영웅과 보스 전원을 한 장씩 다시 그렸습니다',
+  'demo.f4': '2× 터보 모드',
+  'demo.f4.d': '10웨이브를 두 배 속도로',
+  'demo.price': '정식판 · $6.99 / ₩9,900',
+  'demo.play': '데모 다시 하기',
+  'demo.titlebtn': '타이틀',
+  'demo.wish': 'itch.io 위시리스트에 담으면 출시 당일 알림을 보내드립니다',
+  'demo.locked': '정식판',
+  'demo.lock.toast': '웨이브 6–10은 정식판에서 이어집니다'
+});
+Object.assign(I18N.ja, {
+  'demo.badge': 'デモ · ウェーブ1–5',
+  'hud.wave.demo': 'デモ · ウェーブ{n}/5',
+  'demo.kicker': 'v2.2.1 · 無料デモ',
+  'demo.title': 'デモ完了',
+  'demo.sub': 'ウェーブ1–5 クリア',
+  'demo.stats': 'ウェーブ{w}/5 · ゴールド{g} · レリック{r}',
+  'demo.f1': 'ウェーブ6–10 & 最終ボス',
+  'demo.f1.d': '3フェーズ: 遮蔽 · ナッジ反転 · 金没収',
+  'demo.f2': 'レリック40種',
+  'demo.f2.d': '8種から40種へ — ビルドの幅が5倍',
+  'demo.f3': '32フレーム作画',
+  'demo.f3.d': '全キャラクターを1コマずつ再作画',
+  'demo.f4': '2×ターボモード',
+  'demo.f4.d': '10ウェーブを2倍速で',
+  'demo.price': '製品版 · $6.99 / ₩9,900',
+  'demo.play': 'デモをもう一度',
+  'demo.titlebtn': 'タイトル',
+  'demo.wish': 'itch.ioのウィッシュリスト登録で発売日にお知らせします',
+  'demo.locked': '製品版',
+  'demo.lock.toast': 'ウェーブ6–10は製品版で続きます'
+});
+Object.assign(I18N.zh, {
+  'demo.badge': '演示 · 第1–5波',
+  'hud.wave.demo': '演示 · 第{n}/5波',
+  'demo.kicker': 'v2.2.1 · 免费演示',
+  'demo.title': '演示完成',
+  'demo.sub': '第1–5波 已通关',
+  'demo.stats': '第{w}/5波 · 金币{g} · 遗物{r}',
+  'demo.f1': '第6–10波 & 最终Boss',
+  'demo.f1.d': '三阶段: 遮蔽 · 微调反转 · 金币查封',
+  'demo.f2': '40种遗物',
+  'demo.f2.d': '从8种到40种 — 搭配空间五倍',
+  'demo.f3': '32帧全动画',
+  'demo.f3.d': '所有角色逐帧重绘',
+  'demo.f4': '2× 加速模式',
+  'demo.f4.d': '十波双倍速通关',
+  'demo.price': '正式版 · $6.99 / ₩9,900',
+  'demo.play': '再玩一次演示',
+  'demo.titlebtn': '标题',
+  'demo.wish': '加入 itch.io 愿望单，发售当天通知你',
+  'demo.locked': '正式版',
+  'demo.lock.toast': '第6–10波将在正式版继续'
+});
+
 const LANGS = ['en', 'ko', 'ja', 'zh'];
 const LANG_LABEL = { en: 'English', ko: '한국어', ja: '日本語', zh: '简体中文' };
 let LANG = 'en';

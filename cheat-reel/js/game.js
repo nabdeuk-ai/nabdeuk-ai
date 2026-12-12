@@ -20,6 +20,22 @@ const RUN_KEY = 'cheat_reel_run_v2';
 const OPT_KEY = 'cheat_reel_opts_v1';
 const CREW_KEY = 'cheat_reel_crew_v1';
 
+/* v2.2.1 — free demo gate for the itch.io build.
+   The ZIP ships index.html with `window.CHEAT_REEL_DEMO = true` injected, so it
+   gates with no query at all; the GitHub Pages build stays the full game and
+   exposes the same gate at ?demo=1 for testing.  Nothing else changes: demo off
+   is today's game, byte for byte. */
+const DEMO = (() => {
+  try {
+    if (typeof window !== 'undefined' && window.CHEAT_REEL_DEMO === true) return true;
+    if (typeof location !== 'undefined' && /[?&]demo=1(?:&|$)/.test(location.search || '')) return true;
+  } catch (e) { }
+  return false;
+})();
+const DEMO_LAST_WAVE = 5;
+let DEMO_T0 = 0;
+let LOCK_MSG = null;                      // map toast for a demo-locked node
+
 /* ------------------------------------------------------------------ i18n fonts */
 const FONT_STACK = {
   en: 'Rajdhani, sans-serif',
@@ -1198,14 +1214,47 @@ function tutorialGo() {
 }
 function gotoMap() {
   if (!S) return;
+  /* v2.2.1 demo — the run ends the moment the player would step past wave 5,
+     so every road to the map (battle clear, shop/altar leave, ESC) is gated
+     here instead of at each caller. */
+  if (demoGateDue()) { gotoDemo(); return; }
   S.screen = 'map'; S.battle = null; S.paused = false; S.cine = null; S.badge = null;
   SCR = 'map';
   S.rig = clamp(S.rig, 0, 100);
   saveRun();
   sfx('click', 0.5);
 }
+/* v2.2.1 — wave-5 demo gate */
+function demoGateDue() { return DEMO && !!S && S.node >= DEMO_LAST_WAVE; }
+function waveLabel(n) { return DEMO ? t('hud.wave.demo', { n }) : t('hud.wave', { n }); }
+function waveTotal() { return DEMO ? DEMO_LAST_WAVE : LAST_NODE; }
+function gotoDemo() {
+  if (!S) return;
+  S.screen = 'demo';
+  S.paused = false; S.aiming = false; S.kbAim = false;
+  S.battle = null; S.cine = null; S.badge = null;
+  DEMO_T0 = T;
+  SCR = 'demo';
+  /* v2.2.1 — the demo save is cut here on purpose: CONTINUE must not be able to
+     walk a stored run toward wave 6. */
+  clearRun();
+  sfx('victory', 0.85);
+  flash(0.22);
+}
+function demoAgain() {
+  sfx('charge', 0.6);
+  newRun();
+}
+function demoTapLocked(id) {
+  sfx('deny', 0.6);
+  LOCK_MSG = { text: t('demo.lock.toast'), until: T + 2.4 };
+  DEMO_T0 = T;
+}
 function travel(id) {
-  if (!S || !isReachable(id)) return;
+  if (!S) return;
+  /* a demo-locked node never loads: it explains itself and stays put */
+  if (DEMO && id > DEMO_LAST_WAVE) { demoTapLocked(id); return; }
+  if (!isReachable(id)) return;
   const n = nodeById(id);
   S.node = id; S.wave = id;
   if (S.visited.indexOf(id) < 0) S.visited.push(id);
@@ -1359,6 +1408,7 @@ window.addEventListener('keydown', ev => {
   const k = ev.key;
   if (k === 'Escape') {
     if (UI.codex) { UI.codex = false; sfx('click', 0.4); return; }
+    if (SCR === 'demo') { gotoTitle(); return; }
     if (SCR === 'tutorial') { SCR = TUT_FROM === 'run' ? 'armory' : 'title'; sfx('click', 0.4); return; }
     if (SCR === 'battle' && S && S.battle && !S.battle.over) { S.paused = !S.paused; sfx('click', 0.5); }
     else if (SCR === 'options') { SCR = OPT_BACK; }
@@ -1369,6 +1419,10 @@ window.addEventListener('keydown', ev => {
   /* v2.2 — the codex opens from every screen (it used to exist only inside a
      battle draw call, so title / armory / options had a dead C key). */
   if (k === 'c' || k === 'C') { UI.codex = !UI.codex; sfx('click', 0.4); return; }
+  if (SCR === 'demo') {
+    if (k === ' ' || k === 'Enter') { ev.preventDefault(); demoAgain(); }
+    return;
+  }
   if (SCR === 'battle' && S && S.battle && !S.paused) {
     if (UI.codex) return;
     if (k === ' ') { ev.preventDefault(); startSpin(); }
@@ -1548,7 +1602,7 @@ function updateBattle(rawDt) {
       if (b.clearT > 2.4) endRun(true);
       return;
     }
-    if (b.clearT > 2.2) { gotoMap(); }
+    if (b.clearT > 2.2) { if (demoGateDue()) gotoDemo(); else gotoMap(); }
     return;
   }
   if (S.hitstop > 0) { S.hitstop = Math.max(0, S.hitstop - rawDt); }
@@ -1728,6 +1782,8 @@ function frame(ms) {
 window.CR = {
   get ready() { return READY; },
   get scr() { return SCR; },
+  get demo() { return DEMO; },
+  get demoLast() { return DEMO_LAST_WAVE; },
   get s() { return S; },
   get opts() { return OPT; },
   get lang() { return LANG; },
@@ -1747,6 +1803,9 @@ window.CR = {
   gotoOptions: (b) => gotoOptions(b || 'title'),
   gotoTitle: () => gotoTitle(),
   gotoMap,
+  gotoDemo: () => gotoDemo(),
+  demoAgain: () => demoAgain(),
+  get lockMsg() { return LOCK_MSG ? LOCK_MSG.text : null; },
   killAll: () => { if (S && S.battle) { S.battle.enemies.forEach(e => { if (e.alive) { e.hp = 1; } }); } },
   hurt: (n) => { if (S) { S.hp -= n; } },
   addGold: (n) => { if (S) S.gold += n; },

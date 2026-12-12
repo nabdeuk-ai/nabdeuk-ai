@@ -44,9 +44,17 @@ function drawPhoneBattle() {
   uChip('p_lang', langX, chipY, langW, chipH, LANG.toUpperCase(), PAL.violet, () => gotoOptions('battle'), { size: P(11) });
 
   const r2 = P(54);
-  pill(ctx, P(10), r2, P(98), P(24), t('hud.wave', { n: S.node }), PAL.cyan, { size: P(11) });
-  coinFace(ctx, P(120), r2 + P(12), P(8), 1);
-  txt(ctx, fmt(S.gold), P(132), r2 + P(13), { size: P(16), color: '#ffe6a8', align: 'left', letter: .2 });
+  if (DEMO) {
+    /* v2.2.1 — the demo stamp rides the wave pill; the coin and gold shift right
+       to make room instead of shrinking the label. */
+    pill(ctx, P(10), r2, P(150), P(24), waveLabel(S.node), PAL.cyan, { size: P(11), color: PAL.cyanHi });
+    coinFace(ctx, P(170), r2 + P(12), P(8), 1);
+    txt(ctx, fmt(S.gold), P(182), r2 + P(13), { size: P(16), color: '#ffe6a8', align: 'left', letter: .2 });
+  } else {
+    pill(ctx, P(10), r2, P(98), P(24), waveLabel(S.node), PAL.cyan, { size: P(11) });
+    coinFace(ctx, P(120), r2 + P(12), P(8), 1);
+    txt(ctx, fmt(S.gold), P(132), r2 + P(13), { size: P(16), color: '#ffe6a8', align: 'left', letter: .2 });
+  }
   const hpv = clamp(S.hp / S.maxhp, 0, 1);
   txt(ctx, Math.round(S.hp) + '/' + S.maxhp, W - P(10), r2 + P(2), { size: P(10), color: '#c8ffe6', align: 'right', letter: .2 });
   bar(ctx, W - P(10) - P(116), r2 + P(13), P(116), P(10), hpv, hpv < .3 ? PAL.crim : PAL.em, { r: 4 });
@@ -376,6 +384,7 @@ function drawPhoneTitle() {
   logoText('CHEAT REEL', W / 2, H * 0.14, P(46), { letter: 1.5 });
   neonText(ctx, t('brand.sub'), W / 2, H * 0.14 + P(46), { size: P(13), color: PAL.cyanHi, glow: PAL.cyan, blur: 12, letter: ls(2) });
   neonText(ctx, t('brand.genre'), W / 2, H * 0.14 + P(68), { size: P(11), color: 'rgba(200,232,255,0.8)', align: 'center', letter: .6 });
+  if (DEMO) pill(ctx, W / 2 - P(92), H * 0.14 + P(84), P(184), P(24), t('demo.badge'), PAL.gold, { size: P(10), color: PAL.goldHi, sa: .55, letter: .4 });
   /* v2.1 — explicit language switch on the title (44px target) */
   uChip('t_lang', W - P(10) - P(62), P(10), P(62), P(44), LANG.toUpperCase(), PAL.violet, () => gotoOptions('title'), { size: P(12) });
 
@@ -540,7 +549,7 @@ function drawPhoneMap() {
   MAP_EDGES.forEach(([a, b]) => {
     const na = nodeById(a), nb = nodeById(b);
     const visited = S.visited.indexOf(a) >= 0 && S.visited.indexOf(b) >= 0;
-    const can = a === S.node && nextNodes(a).indexOf(b) >= 0;
+    const can = a === S.node && nextNodes(a).indexOf(b) >= 0 && !(DEMO && b > DEMO_LAST_WAVE);
     ctx.save();
     ctx.lineWidth = can ? 3 : visited ? 2 : 1.2;
     ctx.strokeStyle = can ? 'rgba(140,235,255,0.85)' : visited ? 'rgba(255,205,120,0.4)' : 'rgba(100,150,190,0.18)';
@@ -552,7 +561,8 @@ function drawPhoneMap() {
   MAP_NODES.forEach(n => {
     const x = gx(n.x), yy = gy(n.y);
     const visited = S.visited.indexOf(n.id) >= 0;
-    const can = isReachable(n.id);
+    const locked = DEMO && n.id > DEMO_LAST_WAVE;
+    const can = isReachable(n.id) && !locked;
     const cur = n.id === S.node;
     const col = NODE_COL[n.type];
     const rr = n.id === BOSS_NODE ? R * 1.25 : R;
@@ -568,13 +578,30 @@ function drawPhoneMap() {
     drawSymbol(ctx, NODE_SYM[n.type], x, yy, rr * 1.02, { alpha: cur || can || visited ? 1 : .35 });
     txt(ctx, t(NODE_LABEL[n.type]), x, yy + rr + P(12), { size: P(10), color: cur ? '#fff3d4' : can ? col : 'rgba(165,200,230,0.6)', align: 'center', letter: .2 });
     if (visited && !cur) txt(ctx, '*', x - rr + P(2), yy - rr + P(2), { size: P(12), color: PAL.gold, align: 'center' });
+    if (locked) {
+      ctx.save();
+      ctx.setLineDash([P(3), P(3)]); ctx.lineDashOffset = -T * 12;
+      ctx.beginPath(); ctx.arc(x, yy, rr + P(4), 0, TAU);
+      ctx.strokeStyle = 'rgba(255,205,120,0.42)'; ctx.lineWidth = P(1); ctx.stroke();
+      ctx.restore();
+      if (nextNodes(S.node).indexOf(n.id) >= 0) {
+        pill(ctx, x - P(26), yy + rr + P(15), P(52), P(13), t('demo.locked'), PAL.gold, { size: P(8), color: 'rgba(255,225,170,0.85)', sa: .4 });
+      }
+    }
     if (can) hot('pn' + n.id, x - rr - P(12), yy - rr - P(12), rr * 2 + P(24), rr * 2 + P(24), () => travel(n.id));
+    else if (locked) hot('pn' + n.id, x - rr - P(12), yy - rr - P(12), rr * 2 + P(24), rr * 2 + P(24) + P(18), () => { demoTapLocked(n.id); });
   });
 
   const ab = S.abandonArm;
   btn('p_abandon', P(12), H - P(112), W / 2 - P(18), P(58), ab ? t('map.abandon2') : t('map.abandon'), { size: P(11), onClick: () => { if (!S.abandonArm) { S.abandonArm = true; } else endRun(false); } });
   txt(ctx, t('map.hint'), P(12), H - P(30), { size: P(10), color: 'rgba(170,210,242,0.8)', align: 'left', letter: .2 });
-  txt(ctx, 'WAVE ' + S.node + ' / ' + LAST_NODE, W - P(12), H - P(30), { size: P(10), color: 'rgba(170,210,242,0.7)', align: 'right', letter: .4 });
+  txt(ctx, 'WAVE ' + S.node + ' / ' + waveTotal(), W - P(12), H - P(30), { size: P(10), color: 'rgba(170,210,242,0.7)', align: 'right', letter: .4 });
+  if (LOCK_MSG && T < LOCK_MSG.until) {
+    const la = clamp((LOCK_MSG.until - T) / 0.5, 0, 1);
+    ctx.save(); ctx.globalAlpha = la;
+    pill(ctx, P(24), H - P(186), W - P(48), P(30), LOCK_MSG.text, PAL.gold, { size: P(11), color: PAL.goldHi, fill: 'rgba(20,14,6,0.92)', sa: .6 });
+    ctx.restore();
+  }
 }
 
 /* ------------------------------------------------------------ phone shop */
@@ -805,6 +832,73 @@ function drawPhoneEnd() {
   txt(ctx, t('brand.ver'), W - 24, H - 20, { size: P(11), color: 'rgba(140,185,220,0.6)', align: 'right' });
 }
 
+/* ------------------------------------------------------------ phone demo gate */
+/* v2.2.1 — same panel as the desktop, one column, scaled to the handset: the
+   whole block shrinks (f) on short screens instead of spilling off the canvas. */
+function drawPhoneDemo() {
+  const st = S || {};
+  const cssH = H * PXS;
+  const f = clamp(cssH / 800, 0.74, 1.06);
+  const P = (n) => n * f / PXS;
+  const a = clamp((T - DEMO_T0) / 0.45, 0, 1);
+  drawBackground(ctx, 'bg_throne', T, { zoom: 1.02, dim: .86 });
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  glowDisc(ctx, W / 2, H * 0.3, W * 0.52, 'rgba(255,190,80,0.2)', .9);
+  ctx.restore();
+  dust(ctx, T, 16, .4);
+
+  const px = P(14), ph = Math.min(P(520), H * 0.94), py = Math.round(Math.max(H * 0.04, (H - ph) / 2)), pw = W - P(28);
+  ctx.save(); ctx.globalAlpha = a;
+  panel(ctx, px, py, pw, ph, {
+    r: 12, stroke: 'rgba(255,205,120,0.55)', glow: 'rgba(255,170,50,0.4)', glowBlur: 22,
+    top: 'rgba(20,15,10,0.94)', bot: 'rgba(5,7,12,0.97)'
+  });
+  brackets(ctx, px + P(8), py + P(8), pw - P(16), ph - P(16), P(26), 'rgba(255,225,170,0.5)', P(1.6));
+  ctx.restore();
+
+  let y = py + P(20);
+  neonText(ctx, t('demo.kicker'), W / 2, y, { size: P(10), color: 'rgba(255,222,164,0.85)', glow: 'rgba(255,180,70,0.5)', blur: P(8), letter: .8 });
+  y += P(34);
+  fitText(ctx, t('demo.title'), W / 2, y, pw - P(40), { font: 'Cinzel', weight: 900, size: P(28), color: '#fff4d8', glow: PAL.gold, blur: P(26), letter: 1, align: 'center' });
+  y += P(26);
+  fitText(ctx, t('demo.sub'), W / 2, y, pw - P(40), { size: P(13), color: PAL.goldHi, glow: 'rgba(255,180,70,0.55)', blur: P(10), letter: 1.2, align: 'center' });
+  y += P(20);
+  fitText(ctx, t('demo.stats', { w: DEMO_LAST_WAVE, g: fmt(st.gold || 0), r: (st.relics || []).length }), W / 2, y, pw - P(40), { size: P(10), color: 'rgba(214,232,250,0.72)', align: 'center', letter: .4 });
+  y += P(14);
+  hairline(ctx, px + P(34), y, pw - P(68), 'rgba(255,205,120,0.28)');
+  y += P(20);
+
+  const cells = [
+    ['01', t('demo.f1'), t('demo.f1.d')],
+    ['02', t('demo.f2'), t('demo.f2.d')],
+    ['03', t('demo.f3'), t('demo.f3.d')],
+    ['04', t('demo.f4'), t('demo.f4.d')]
+  ];
+  cells.forEach(([num, head, desc]) => {
+    const cx = px + P(26);
+    ctx.save();
+    ctx.translate(cx - P(12), y - P(5)); ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = PAL.gold; ctx.globalAlpha = .85; ctx.fillRect(-P(2.6), -P(2.6), P(5.2), P(5.2));
+    ctx.restore();
+    txt(ctx, num, cx + P(2), y, { size: P(8.5), color: 'rgba(255,205,120,0.62)', align: 'left', letter: .8 });
+    fitText(ctx, head, cx + P(22), y, pw - P(80), { size: P(14), color: '#f6ead2', align: 'left', letter: .3 });
+    fitText(ctx, desc, cx + P(22), y + P(17), pw - P(80), { size: P(10.5), color: 'rgba(198,220,242,0.78)', align: 'left', letter: .1, weight: 600 });
+    y += P(46);
+  });
+
+  y += P(4);
+  hairline(ctx, px + P(34), y, pw - P(68), 'rgba(255,205,120,0.22)');
+  y += P(20);
+  fitText(ctx, t('demo.price'), W / 2, y, pw - P(40), { size: P(15), color: '#ffd98a', glow: 'rgba(255,170,40,0.6)', blur: P(12), letter: .8, align: 'center' });
+  y += P(18);
+  btn('pd_again', px + P(22), y, pw - P(44), P(62), t('demo.play'), { primary: true, size: P(16), letter: 1.2, onClick: demoAgain });
+  y += P(74);
+  fitText(ctx, t('demo.wish'), W / 2, y, pw - P(44), { size: P(10.5), color: 'rgba(255,226,176,0.8)', align: 'center', letter: .2 });
+  y += P(20);
+  btn('pd_title', W / 2 - P(80), y, P(160), P(42), t('demo.titlebtn'), { size: P(11), onClick: gotoTitle });
+  txt(ctx, t('brand.ver'), W - P(20), H - P(16), { size: P(9), color: 'rgba(140,185,220,0.55)', align: 'right', letter: .2 });
+}
+
 /* ------------------------------------------------------------ phone crumbs */
 function drawPhoneCrumbs(P, title) {
   const g = ctx.createLinearGradient(0, 0, 0, P(60));
@@ -850,6 +944,7 @@ function uiRender(dt) {
       case 'shop': drawPhoneShop(); break;
       case 'altar': drawPhoneAltar(); break;
       case 'end': drawPhoneEnd(); break;
+      case 'demo': drawPhoneDemo(); break;
       default: drawPhoneTitle();
     }
   } else {
@@ -863,6 +958,7 @@ function uiRender(dt) {
       case 'shop': drawDeskShop(); break;
       case 'altar': drawDeskAltar(); break;
       case 'end': drawDeskEnd(); break;
+      case 'demo': drawDeskDemo(); break;
       default: drawDeskTitle();
     }
   }

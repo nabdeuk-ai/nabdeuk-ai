@@ -14,7 +14,33 @@
 
 - 브라우저에서 `index.html`을 그대로 연다 (파일 직접 열기 OK).
 - 로컬 서버: `python3 -m http.server 8080` → `http://localhost:8080/`
-- itch.io 업로드: `dist/cheat-reel-v2.2-web.zip`을 그대로 HTML 게임으로 업로드. ZIP 루트에 `index.html`이 있어야 한다.
+- itch.io 업로드: **`dist/cheat-reel-v2.2.1-demo-web.zip`**을 그대로 HTML 게임으로 업로드. ZIP 루트에 `index.html`이 있어야 한다.
+
+## 무료 데모 게이트 (웨이브 1–5) — 2026-12-12
+
+itch.io 무료 데모는 웨이브 5에서 끝난다. 같은 코드가 두 갈래로 동작한다.
+
+| 빌드 | 게이트 켜는 법 | 용도 |
+| --- | --- | --- |
+| itch ZIP (`dist/cheat-reel-v2.2.1-demo-web.zip`) | `index.html`에 `window.CHEAT_REEL_DEMO = true` 주입(빌드 시 자동) | 쿼리 없이 실행해도 데모 |
+| GitHub Pages 라이브 | `?demo=1` (예: `.../cheat-reel/?demo=1&lang=ko`) | 라이브에서 데모 검수 |
+| GitHub Pages 라이브 기본 URL | 없음 | 지금과 같은 풀 버전 |
+
+동작:
+1. **웨이브 6 이후 노드는 잠긴다** — 지도에 점선 테두리로 남고, 닿는 노드에만 `정식판` 태그가 붙는다. 탭하면 `웨이브 6–10은 정식판에서 이어집니다` 토스트만 뜨고 이동하지 않는다.
+2. **웨이브 5 노드를 마치면** (현 지도에서 5번은 상점 → 나가기) 전투/상점/ESC 어떤 경로든 `DEMO COMPLETE — 웨이브 1–5 클리어` 패널로 간다. 그 순간 세이브를 끊어 `CONTINUE`로 6웨이브를 넘길 수 없다.
+3. 패널에는 정식판 4가지(웨이브 6–10 & 최종 보스 3페이즈 / 유물 40종 / 32프레임 풀애니메이션 / 2× 터보 모드), 가격 `$6.99 / ₩9,900`, `데모 다시 하기`(새 런 즉시 시작), `타이틀`, itch.io 위시리스트 안내가 나온다. 4개국어.
+4. 타이틀·HUD에 `DEMO · WAVES 1–5` 배지가 붙고 HUD 웨이브 표기는 `{n}/5`로 바뀐다.
+
+빌드·검증:
+
+```bash
+export LD_LIBRARY_PATH=/workspace/.tools/chlibs/usr/lib/x86_64-linux-gnu
+python3 tools/build_zip.py     # dist/cheat-reel-v2.2.1-demo-web.zip (73 files, 9.65 MB)
+python3 tools/verify_demo.py   # 87항목: ZIP 플래그·라이브 ?demo=1·4개국어 패널·잠금 노드·세이브 차단·폰 4종 레이아웃
+```
+
+금지어 규칙: 데모 패널 문구에는 `bet/wager/casino/cash/gambling/베팅/카지노/현금/환전/도박`을 쓰지 않는다(`verify_demo.py` D5가 4개국어로 검사).
 
 ## v2.2.1 핫픽스 (2026-12-12)
 
@@ -144,6 +170,7 @@ python3 tools/shots_v22.py      # 컷인·튜토리얼·도감·설정 증적 (s
 python3 tools/shots_v22b.py     # 메뉴 화면 증적 (폰 타이틀/튜토리얼/설정/맵/도감/상점, 데스크톱 상점/맵/제단)
 python3 tools/shots_v22c.py     # 온보딩 777 보드 · W4 165×3 · 도감 정지
 python3 tools/verify_v221.py    # (v2.2.1) 패드 불릿타임 · 컷인 ×1.5 · 버전 표기 · 폰 상단 배너 · 오라 라벨
+python3 tools/verify_demo.py    # (v2.2.1 데모) 웨이브 5 게이트 · ZIP 플래그 · 4개국어 패널 · 폰 레이아웃
 ```
 
 *v2.2.1 — 2026-12-12 (v2.2 — 2026-12-10)*
