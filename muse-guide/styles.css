@@ -1597,3 +1597,12 @@ kbd{
     font-size:11px; padding:3.5px 9px;
   }
 }
+
+/* 좁은 데스크톱(861~1040px): 3열 유지하되 캡션·태그를 한 줄에 들어가게 */
+@media (min-width:861px) and (max-width:1040px){
+  .aio-shot-body{ padding:14px 15px 16px; }
+  .aio-shot-body h4{ font-size:14.5px; }
+  .aio-shot-body p{ font-size:13px; }
+  .aio-shot-tags{ gap:5px; padding-top:11px; }
+  .aio-shot-tags li{ font-size:10.5px; padding:2px 7px; }
+}
