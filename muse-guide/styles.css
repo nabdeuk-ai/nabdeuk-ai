@@ -2118,3 +2118,8 @@ body{ padding-bottom:env(safe-area-inset-bottom, 0); }
 /* v5.10 · FAQ를 사이트 그리드에 정렬(답변은 읽기 좋은 폭 유지) */
 #faq .wrap.narrow{ max-width:var(--wrap); }
 .faq details p{ max-width:74ch; }
+
+/* v5.11 · 모바일 히어로 CTA 4개 균형(마지막 버튼 전폭) */
+@media (max-width:520px){
+  .hero-cta .btn:nth-child(4){ grid-column:1 / -1; }
+}
