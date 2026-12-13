@@ -561,4 +561,65 @@
       } catch (e) {}
     });
   })();
+
+  /* ---------- AI 비서실 설치 가이드 다운로드 카운터 ---------- */
+  (function () {
+    var badge = $("#guideCount");
+    if (!badge) return;
+    var totalEl = $("#guideTotal");
+    var todayEl = $("#guideToday");
+    var link = $("#guideDownload");
+    var API = "https://ai-office-relay-4hcr.onrender.com/api/public/guide-downloads";
+    var CACHE = "aio_guide_count_v1";
+
+    function fmt(n) {
+      return (typeof n === "number" && isFinite(n)) ? n.toLocaleString("ko-KR") : "—";
+    }
+    function paint(data) {
+      if (!data) return;
+      if (typeof data.total === "number" && totalEl) totalEl.textContent = fmt(data.total);
+      if (typeof data.today === "number" && todayEl) todayEl.textContent = fmt(data.today);
+      badge.dataset.state = "ready";
+      try { localStorage.setItem(CACHE, JSON.stringify({ t: data.total, d: data.today, at: Date.now() })); } catch (e) {}
+    }
+    function cached() {
+      try {
+        var c = JSON.parse(localStorage.getItem(CACHE) || "null");
+        if (c && typeof c.t === "number") {
+          if (totalEl) totalEl.textContent = fmt(c.t);
+          if (todayEl && typeof c.d === "number") todayEl.textContent = fmt(c.d);
+        }
+      } catch (e) {}
+    }
+    function request(url, opts) {
+      var ctrl = window.AbortController ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 8000) : null;
+      return fetch(url, Object.assign({ cache: "no-store", signal: ctrl ? ctrl.signal : undefined }, opts || {}))
+        .then(function (r) {
+          if (timer) clearTimeout(timer);
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.json();
+        });
+    }
+
+    cached();
+    request(API + "?t=" + Date.now())
+      .then(paint)
+      .catch(function () { badge.dataset.state = "error"; badge.title = "다운로드 수를 불러오지 못했습니다"; });
+
+    if (link) {
+      link.addEventListener("click", function () {
+        // 다운로드는 링크 기본 동작으로 진행하고, 집계만 비동기로 보냅니다.
+        var t = totalEl ? parseInt((totalEl.textContent || "").replace(/[^0-9]/g, ""), 10) : NaN;
+        var d = todayEl ? parseInt((todayEl.textContent || "").replace(/[^0-9]/g, ""), 10) : NaN;
+        if (!isNaN(t) && !isNaN(d)) paint({ total: t + 1, today: d + 1 });
+        link.classList.add("is-hit");
+        setTimeout(function () { link.classList.remove("is-hit"); }, 220);
+        request(API, { method: "POST", keepalive: true })
+          .then(paint)
+          .catch(function () { /* 집계 실패는 다운로드에 영향 없음 */ });
+      });
+    }
+  })();
+
 })();

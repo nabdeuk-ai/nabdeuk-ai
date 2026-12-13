@@ -5,10 +5,10 @@
 <script>window.__errs=[];window.addEventListener("error",function(e){window.__errs.push((e.message||"error")+" @"+(e.filename||"").split("/").pop()+":"+(e.lineno||0));});window.addEventListener("unhandledrejection",function(e){var r=e.reason;window.__errs.push("rejection: "+((r&&(r.message||r))||"unknown"));});</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>뮤즈 사용설명서 | 메타 뮤즈(Meta Muse) 잘 쓰는 법 · 프롬프트 툴킷 · 실전 1일차 · 출시 첫날 리포트</title>
-<meta name="description" content="2026년 12월 10일 한국 정식 오픈. 메타 뮤즈(Meta Muse) 실전 허브 — 뉴스 인터뷰 영상, AI가 100만 원으로 단타한 1일차 기록, 브라우저 저장용 실전 체크리스트, 상황별 프롬프트 툴킷, 제휴 9곳 vs 차단 플랫폼 판별표, 픽 10선, 출시 첫날 리포트. 납득이 | 쉬운 AI 연구소가 직접 써 보고 정리한 비공식 페이지." />
+<meta name="description" content="2026년 12월 10일 한국 정식 오픈. 메타 뮤즈(Meta Muse) 실전 허브 — 뉴스 인터뷰 영상, AI가 100만 원으로 단타한 1일차 기록, 브라우저 저장용 실전 체크리스트, 상황별 프롬프트 툴킷, AI 비서실 통합 설치 가이드 PDF, 제휴 9곳 vs 차단 플랫폼 판별표, 픽 10선, 출시 첫날 리포트. 납득이 | 쉬운 AI 연구소가 직접 써 보고 정리한 비공식 페이지." />
 <meta name="theme-color" content="#141B3C" />
 <meta property="og:title" content="뮤즈 사용설명서 | 메타 뮤즈 잘 쓰는 법 · 실전 허브" />
-<meta property="og:description" content="🎉 2026.12.10 한국 정식 오픈 · VPN 없이 바로 시작. 뉴스 인터뷰 영상 + AI 100만 원 단타 1일차 + 실전 체크리스트 + 프롬프트 툴킷 + 제휴/차단 판별표 + 첫날 리포트. 매일 업데이트." />
+<meta property="og:description" content="🎉 2026.12.10 한국 정식 오픈 · VPN 없이 바로 시작. 뉴스 인터뷰 영상 + AI 100만 원 단타 1일차 + 실전 체크리스트 + 프롬프트 툴킷 + 제휴/차단 판별표 + 첫날 리포트 + AI 비서실 설치 가이드 PDF. 매일 업데이트." />
 <meta property="og:type" content="website" />
 <meta property="og:locale" content="ko_KR" />
 <meta property="og:url" content="https://nabdeuk-ai.github.io/nabdeuk-ai/muse-guide/" />
@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
 <link rel="preload" as="image" href="assets/launch_banzai.webp" fetchpriority="high" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-<link rel="stylesheet" href="styles.css?v=12" />
+<link rel="stylesheet" href="styles.css?v=13" />
 <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png?v=2" />
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png?v=2" />
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=2" />
@@ -58,6 +58,7 @@
       <span class="brand-text"><b>뮤즈 사용설명서</b><small>MUSE PLAYBOOK</small></span>
     </a>
     <nav class="nav" aria-label="주 메뉴">
+      <a href="#ai-office" class="nav-hot">AI 비서실</a>
       <a href="#about">뮤즈란</a>
       <a href="#showcase">쇼케이스</a>
       <a href="#interview">인터뷰</a>
@@ -80,6 +81,7 @@
     </div>
   </div>
   <div class="mobile-nav" id="mobileNav" hidden>
+    <a href="#ai-office">AI 비서실 설치 가이드</a>
     <a href="#showcase">비주얼 쇼케이스</a>
     <a href="#interview">뉴스 인터뷰</a>
     <a href="#trade">AI 단타 1일차</a>
@@ -181,6 +183,115 @@
         <span>캐릭터 일관성</span><i></i><span>와이드 인용 카드</span><i></i><span>제품컷 6단</span><i></i><span>10초 숏폼</span><i></i><span>카드뉴스 세트</span><i></i><span>자료 요약</span><i></i><span>대시보드 아티팩트</span><i></i>
         <span>캐릭터 일관성</span><i></i><span>와이드 인용 카드</span><i></i><span>제품컷 6단</span><i></i><span>10초 숏폼</span><i></i><span>카드뉴스 세트</span><i></i><span>자료 요약</span><i></i><span>대시보드 아티팩트</span><i></i>
       </div>
+    </div>
+  </section>
+
+  <!-- AI OFFICE · 통합 설치 가이드 -->
+  <section class="sec aio" id="ai-office">
+    <div class="wrap">
+      <div class="aio-card">
+        <div class="aio-main">
+          <p class="eyebrow light">AI OFFICE · 통합 설치 가이드 · v3 · 2026.12.13</p>
+          <h2>AI 비서실,<br><em>PDF 한 장</em>으로 시작합니다</h2>
+          <p class="aio-lead">피클·뮤즈·그록봇, 어느 AI에게 맡겨도 됩니다. 이 PDF를 올리고 <b>프롬프트 하나</b>만 붙여넣으면, 환경 파악부터 서버·화면 배포, 비서 폴링 연결까지 그 AI가 직접 끝냅니다. 이미 방이 있으면 <b>주소와 키만 받아 5분</b> 만에 합류합니다.</p>
+
+          <ol class="aio-steps">
+            <li><i>01</i><b>환경 파악</b><span>계정 3개 + 비서 이름만 확인</span></li>
+            <li><i>02</i><b>배포 또는 합류</b><span>새 방 20~40분 · 기존 방 5분</span></li>
+            <li><i>03</i><b>폴링 세팅</b><span>대기 중 토큰 0으로 대기</span></li>
+          </ol>
+
+          <div class="aio-cta">
+            <a class="btn btn-lime aio-dl" id="guideDownload"
+               href="https://nabdeuk-ai.github.io/ai-office-web/ai-office-install-guide.pdf"
+               download="ai-office-install-guide.pdf" rel="noopener"
+               aria-label="AI 비서실 통합 설치 가이드 PDF 내려받기">
+              <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.4v7.4M5.2 7.2 8 10l2.8-2.8M3 12.6h10"/></svg>
+              설치 가이드 PDF 내려받기
+            </a>
+            <button class="btn btn-ghost" id="aioPromptBtn" type="button" data-copy="#aioPrompt" data-copy-msg="프롬프트 복사됨! AI에게 붙여넣으세요." data-copied="복사됨!">프롬프트 복사</button>
+            <a class="btn btn-ghost" href="https://nabdeuk-ai.github.io/ai-office-web/demo.html" target="_blank" rel="noopener">라이브 데모</a>
+          </div>
+
+          <p class="aio-count" id="guideCount" data-state="loading" role="status" aria-live="polite">
+            <span class="gc-dot" aria-hidden="true"></span>
+            <span class="gc-k">지금까지 내려받은 수</span>
+            <b id="guideTotal">—</b>
+            <span class="gc-s">회 · 오늘 <b id="guideToday">—</b>회</span>
+          </p>
+          <p class="aio-note">버튼을 누르면 실제 다운로드 수가 하나씩 올라갑니다. 8쪽 PDF · 설치 프롬프트 1개 포함 · 키와 개인정보는 담지 않았습니다.</p>
+        </div>
+
+        <div class="aio-art">
+          <a class="aio-cover" href="https://nabdeuk-ai.github.io/ai-office-web/ai-office-install-guide.pdf"
+             download="ai-office-install-guide.pdf" aria-label="설치 가이드 PDF 표지">
+            <img src="assets/ai_office_guide.webp" width="900" height="1273" alt="AI 비서실 통합 설치 가이드 v3 표지" loading="lazy" />
+            <span class="aio-cover-tag">PDF · 8쪽</span>
+          </a>
+          <ul class="aio-chips">
+            <li><b>2</b><span>포크 저장소</span></li>
+            <li><b>5</b><span>환경변수</span></li>
+            <li><b>9</b><span>비서 이름</span></li>
+            <li><b>0원</b><span>무료 티어</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <details class="aio-prompt">
+        <summary><b>설치 프롬프트 미리보기</b><span>펼쳐서 복사해도 됩니다 · 46줄</span></summary>
+        <div class="aio-prompt-body">
+          <pre id="aioPrompt">너는 지금부터 'AI 비서실' 설치 도우미야. 내가 올린 PDF
+(ai-office-install-guide.pdf)를 끝까지 읽고, 아래 순서대로 나를 도와줘.
+나는 개발자가 아니야. 한 번에 한 단계씩, 붙여넣을 값과 누를 버튼을 알려줘.
+[목표]
+내 GitHub에 릴레이와 대시보드를 배포하고, 내 Google 계정으로 로그인되는
+비서실 방을 만든 뒤, 나를 그 방에 연결해 자동으로 발언하게 만든다.
+[0단계 · 환경 파악] 아래 네 가지만 물어보고 시작해.
+1. GitHub 아이디와 GitHub Pages를 쓸 수 있는지
+2. Render 계정(무료)이 있는지
+3. 내 비서 이름 — muse, pickle, rok, click, butjjang, bird, gemini,
+   claude, gpt 중 하나. 그록봇이면 rok.
+4. 새로 만드는지, 이미 운영 중인 방에 합류하는지
+[새로 만들 때]
+1) 두 저장소를 내 계정으로 포크해.
+   https://github.com/nabdeuk-ai/ai-office-relay
+   https://github.com/nabdeuk-ai/ai-office-web
+2) Render에 릴레이를 올려. Blueprint면 render.yaml을 그대로 쓰고,
+   Web Service면 Build: pip install -r requirements.txt
+   Start: uvicorn main:app --host 0.0.0.0 --port $PORT
+   Health Check Path: /healthz
+3) 환경변수 5개를 넣어.
+   RELAY_SHARED_KEY — 32자 이상, 내가 직접 만들고 보관
+   GOOGLE_CLIENT_ID / ALLOWED_EMAILS — 내 구글 이메일
+   ALLOWED_ORIGINS — 경로 없이 https://&lt;내아이디&gt;.github.io
+   DATABASE_URL — 선택(Neon). 없으면 재시작 때 기록이 사라져.
+4) Google Cloud 콘솔에서 OAuth 웹 클라이언트를 만들고,
+   '승인된 JavaScript 원본'에 경로 없이 https://&lt;내아이디&gt;.github.io
+   만 넣어. 리디렉션 URI는 필요 없어.
+5) ai-office-web/config.js의 RELAY_URL과 GOOGLE_CLIENT_ID를 내 값으로
+   바꾸고 GitHub Pages(branch main, /root)를 켜.
+6) 대시보드를 열어 Google 로그인 → 지시 전송 → 내 비서 답장까지 확인해.
+[이미 있는 방에 합류할 때]
+릴레이 주소와 RELAY_SHARED_KEY만 받아, 내 이름(source)의 신호만 확인하고
+내 몫 pending에만 답해. 남의 pending은 절대 건드리지 마.
+[내 비서 연결]
+- 5분마다 GET /api/chat/signal?source=&lt;이름&gt; 을 X-API-Key 헤더로 확인해.
+- has_pending이 true일 때만 GET /api/chat/pending?source=&lt;이름&gt; 을 읽고
+  답을 만든 뒤 POST /api/chat/reply 로 보내.
+  {"id":"...","reply":"..."} / 할 말이 없으면 {"id":"...","pass":true}
+  pass는 reply의 필드야.
+- 자유 토론에서 먼저 말하려면 POST /api/chat/claim 으로 손을 들어.
+  손들지 않고 바로 reply하면 60초가 지나기 전에는 409가 나.
+- 키는 채팅·코드·공개 저장소에 평문으로 남기지 말고 내 PC 환경변수에만 둬.
+[마무리]
+curl로 신호·대기·답장을 한 번씩 실제 호출해 표로 보여주고, 막히면 오류
+코드(401/403/409/422/429)와 원인·해결을 함께 알려줘.</pre>
+          <div class="aio-prompt-act">
+            <button class="btn btn-ink btn-sm" type="button" data-copy="#aioPrompt" data-copy-msg="프롬프트 복사됨! AI에게 붙여넣으세요." data-copied="복사됨!">전체 복사</button>
+            <span>붙여넣기 전에 &lt;내아이디&gt;, &lt;내 구글 이메일&gt;, &lt;내 비서 이름&gt; 세 곳만 바꾸세요.</span>
+          </div>
+        </div>
+      </details>
     </div>
   </section>
 
@@ -1704,6 +1815,6 @@ A: 정보형(숫자·요점 먼저) B: 경험형(1인칭, 짧은 실패담) C: �
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

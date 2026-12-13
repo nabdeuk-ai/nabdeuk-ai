@@ -6,6 +6,7 @@ v3(2026-12-10)은 **Meta Muse 한국 정식 서비스 오픈**에 맞춘 개편 
 v3.1(2026-12-10)은 초대코드 위치마다 **'가입자도 10억 토큰' 강조**를 추가 — 오픈 배너 알약, 대문 초대코드 바로 아래 보너스 박스, 참여 섹션 코드 아래 보너스 박스, FAQ '무료인가요?' 한 줄.
 v3.2(2026-12-11)은 **📅 2026.12.10 한국 출시 첫날 리포트**(`#day1`) — 7단계 타임라인, 첫날 드러난 세 개의 벽, 실전 팁 8가지, 확인하지 못한 것 고지.
 v4(2026-12-12)은 **실전 허브 개편** — 최상단 북마크 유도 바, **비주얼 쇼케이스**(`#showcase`, 히어로 바로 아래), **AI가 만든 뉴스 인터뷰 영상**(`#interview`, 가상·패러디 표기), **AI 100만 원 단타 1일차**(`#trade`, 종목별 실제 체결 표), **실전 체크리스트**(`#checklist`, localStorage), **상황별 프롬프트 툴킷 12종**(`#toolkit`, 목적 필터 + 복사됨 피드백), **제휴 9곳 vs 차단 플랫폼 판별표**(`#platforms`, 검색·필터), **실제 X 게시물 픽 6개**(`#picks-x`, 직접 확인한 원문 링크). 빌드 규격서는 `work/muse-guide-build-brief.md`.
+v4.1(2026-12-13)은 **AI 비서실 통합 설치 가이드 대대적 홍보** — 히어로 바로 아래 `#ai-office` 섹션(네이비 카드 + PDF 표지 썸네일 + 3단계 + 다운로드 CTA), **실시간 다운로드 카운터**(릴레이 `GET/POST /api/public/guide-downloads`), **설치 프롬프트 미리보기·복사**(`<details>`, 46줄).
 
 - 제작: 납득이 | 쉬운 AI 연구소 (@nabdeuk_ai) · 2026-12-12
 - 공개 주소: https://nabdeuk-ai.github.io/nabdeuk-ai/muse-guide/
@@ -18,13 +19,26 @@ v4(2026-12-12)은 **실전 허브 개편** — 최상단 북마크 유도 바, *
 | --- | --- |
 | `index.html` | 전 섹션 본문. 히어로·쇼케이스·뉴스 인터뷰·출시 첫날 리포트(`#day1`)·단타 1일차(`#trade`)·입문·체크리스트·프롬프트 공식·템플릿 12·툴킷·픽 10선·국내 작품·판별표·참여·테스트·FAQ |
 | `styles.css` | 전체 디자인. 색·간격은 맨 위 `:root` 변수. v4 블록은 맨 아래 |
-| `app.js` | 복사·필터·조립기·테스트·뽑기·스크롤 메뉴·**방문자 카운터**·**체크리스트(localStorage)**·**툴킷 필터**·**판별표 검색** |
+| `app.js` | 복사·필터·조립기·테스트·뽑기·스크롤 메뉴·**방문자 카운터**·**체크리스트(localStorage)**·**툴킷 필터**·**판별표 검색**·**AI 비서실 PDF 다운로드 카운터** |
+| `assets/ai_office_guide.webp` | AI 비서실 설치 가이드 PDF 표지 썸네일(900×1273, 63KB) |
 | `assets/muse-logo.svg` | muse.ai 공식 로고(공식 배포 SVG, 소개 목적) |
 | `assets/*.webp` | 납득이×뮤즈 콜라주 5종 + 만세 축하 메인(`launch_banzai.webp`) + 뮤즈 마스코트 1종 + 픽 대표 이미지 10종 |
 | `assets/src/` | 원본 PNG와 X 게시물 이미지(용량 큰 원본, 배포에는 미포함) |
 | `og-kr-open.png` | X·카톡 공유 카드 1200×630 — 만세 축하 이미지 + `Meta Muse 한국 정식 오픈!` + `사용설명서 & 초대코드 AHDNI2`. 현재 `og:image`·`twitter:image`가 이 파일을 가리킴(캐시 무효화용 새 파일명). 이전 `og.png`·`og-v2.png`는 보관 |
 | `live_desktop_v2.png` · `live_mobile_v2.png` | 실서버 1440×900 / 390×844 캡처 |
 | `qa_frames`(삭제됨) | 뷰포트 검증용 임시 페이지(Jekyll 제외 회피 위해 `qa-frames.html`) |
+
+## AI 비서실 · 설치 가이드 다운로드 카운터
+
+- 위치: 히어로 바로 아래 `#ai-office` 섹션(2026-12-13 추가)
+- PDF: `https://nabdeuk-ai.github.io/ai-office-web/ai-office-install-guide.pdf` (8쪽, 통합본 v3)
+- 집계: `nabdeuk-ai/ai-office-relay`의 공개 API `GET/POST https://ai-office-relay-4hcr.onrender.com/api/public/guide-downloads`
+  - `GET` → `{ok, total, today, day}` · `POST` → 1회 집계 후 같은 형식으로 응답
+  - 저장: 릴레이 Postgres(JSONB `guide_downloads`) — 재배포·재시작에도 유지
+  - CORS: 릴레이 `ALLOWED_ORIGINS`에 `https://nabdeuk-ai.github.io`가 있어야 브라우저에서 읽고 올릴 수 있음
+- 동작: 페이지 로드 시 `GET` → 숫자 표시 · 버튼 클릭 시 낙관적 +1 후 `POST`(keepalive) → 응답값으로 보정
+- 실패 시: 숫자를 `—`로 두고 나머지 화면은 정상, 마지막 성공값은 `localStorage`(`aio_guide_count_v1`)에 캐시
+- 모바일에서는 프롬프트가 `pre-wrap`으로 표시되지만, 복사는 `textContent`라 원문 줄바꿈이 유지됨
 
 ## 방문자 카운터
 
