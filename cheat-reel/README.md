@@ -56,6 +56,14 @@ python3 tools/verify_itch_embed.py  # 15항목: 공개 itch 페이지의 실제 
 
 검증: `tools/verify_v221.py` 19/19 통과, 기존 `tools/verify_v22.py` 31/31 회귀 통과.
 
+## v2.2.1 핫픽스 2 — CURSED CHIP 유물 효과 누락 (2026-12-14)
+
+- **증상**: 유물 `CURSED CHIP` 카드 설명은 `Lose 3 HP per spin. Gain +2 RIG charge.`(한국어 `스핀마다 3 HP 손실. 조작 충전 +2.`)인데, 코드에는 HP −3만 있고 RIG +2가 없었다. 유료로 사는 EPIC 유물이 절반만 동작한 셈이다.
+- **수정**: `finishSpin()`의 유물 블록에서 HP −3 뒤에 `addRig(2)`를 호출. 다른 리그 수급원과 같은 함수를 지나므로 100 상한 · 넛지 해금 · HUD 표시 규칙이 그대로 적용된다. 같은 스핀에서 `저주받은 칩 −3 HP`와 `조작 +2` 플로팅이 함께 뜬다.
+- **검증**: `tools/verify_cursed_chip.py` 9/9 통과(유물 없음 30 · 유물 있음 32 · HP 97 · 넛지 3개 상한 100 · 98+32 → 넛지 1 + 잔여 30). `verify_v22.py` 31/31 · `verify_v221.py` 19/19 · `verify_demo.py` 87/87 회귀 통과.
+- **itch 데모 ZIP**: 수정본 `dist/cheat-reel-v2.2.1-demo-web-fix.zip`(73파일 · 9.65MB · md5 `d47fc80e535acd180c87a993e5e5223d`)을 빌드만 해 두었다. 공개 업로드본(id `21339872`)은 아직 수정 전 코드라, 재업로드는 대표님 승인 후 진행한다.
+- 버전 표기는 v2.2.1 그대로 둔다(플레이어가 보는 버전 = 데모 ZIP = 스토어 표기 일치 유지).
+
 ## v2.2 핵심 변경 (2026-12-10)
 
 ### 1. 막고 있던 결함·밸런스 5건
@@ -175,6 +183,7 @@ python3 tools/shots_v22b.py     # 메뉴 화면 증적 (폰 타이틀/튜토리�
 python3 tools/shots_v22c.py     # 온보딩 777 보드 · W4 165×3 · 도감 정지
 python3 tools/verify_v221.py    # (v2.2.1) 패드 불릿타임 · 컷인 ×1.5 · 버전 표기 · 폰 상단 배너 · 오라 라벨
 python3 tools/verify_demo.py    # (v2.2.1 데모) 웨이브 5 게이트 · ZIP 플래그 · 4개국어 패널 · 폰 레이아웃
+python3 tools/verify_cursed_chip.py  # (v2.2.1 핫픽스 2) CURSED CHIP 리그 +2 · 상한/넛지 해금 회귀
 ```
 
 *v2.2.1 — 2026-12-12 (v2.2 — 2026-12-10)*

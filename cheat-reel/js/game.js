@@ -556,7 +556,12 @@ function finishSpin() {
   addRig(gain + (S.syn.storm * 4));
   if (S.relics.indexOf('item_cursed_chip') >= 0) {
     S.hp = Math.max(1, S.hp - 3);
+    /* v2.2.2 — the card promised "Gain +2 RIG charge"; it only ever paid the HP.
+       The trickle goes through addRig so the 100-cap / nudge unlock / HUD all
+       behave exactly like every other rig source. */
+    addRig(2);
     addFloat(340, 560, t('battle.cursed', { n: 3 }), { col: PAL.crim, size: 14 });
+    addFloat(340, 584, t('battle.riggain', { n: 2 }), { col: PAL.cyanHi, size: 13, life: 1.1 });
     sfx('hurt', 0.4);
   }
   saveRunSoon();
