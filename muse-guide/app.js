@@ -623,3 +623,40 @@
   })();
 
 })();
+
+/* =========================================================
+   v5 · 2026.12.13 — 맨 위로 플로팅 버튼
+   일정 높이 이상 스크롤하면 나타나고, 누르면 부드럽게 최상단으로.
+   ========================================================= */
+(function () {
+  var btn = document.getElementById("toTop");
+  if (!btn) return;
+  var on = false;
+
+  function threshold() {
+    return Math.max(520, Math.round(window.innerHeight * 0.85));
+  }
+
+  function update() {
+    var show = window.scrollY > threshold();
+    if (show === on) return;
+    on = show;
+    btn.classList.toggle("is-on", show);
+    btn.setAttribute("aria-hidden", show ? "false" : "true");
+    btn.tabIndex = show ? 0 : -1;
+  }
+
+  window.addEventListener("scroll", update, { passive: true });
+  window.addEventListener("resize", update);
+  update();
+
+  btn.addEventListener("click", function () {
+    var reduce = window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    try {
+      window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+    } catch (e) {
+      window.scrollTo(0, 0);
+    }
+  });
+})();
