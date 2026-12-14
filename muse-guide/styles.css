@@ -2123,3 +2123,31 @@ body{ padding-bottom:env(safe-area-inset-bottom, 0); }
 @media (max-width:520px){
   .hero-cta .btn:nth-child(4){ grid-column:1 / -1; }
 }
+
+/* v5.12 · 푸터 납득이 채널(블로그·유튜브·인스타·스레드·X) */
+.foot-ch{ margin-top:30px; padding-top:24px; border-top:1px solid rgba(255,255,255,.08); }
+.foot-ch-t{ display:flex; align-items:center; gap:8px; font-size:13.5px; font-weight:800; letter-spacing:-.02em; color:#fff; }
+.foot-ch-t span{ font-size:9.5px; letter-spacing:.16em; font-weight:700; color:#66719A; }
+.foot-ch-d{ margin-top:6px; font-size:12.5px; color:#7A85AC; }
+.foot-ch-grid{ margin-top:14px; display:grid; grid-template-columns:repeat(5,1fr); gap:10px; }
+.foot-ch-card{
+  position:relative; display:flex; flex-direction:column; gap:3px;
+  padding:14px 15px 13px; border-radius:14px;
+  background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.12);
+  transition:background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.foot-ch-card:hover{ background:rgba(255,255,255,.1); border-color:rgba(217,247,106,.45); transform:translateY(-2px); }
+.foot-ch-card .fc-k{ font-size:9.5px; font-weight:800; letter-spacing:.14em; color:var(--lime); }
+.foot-ch-card b{ font-size:14px; font-weight:800; letter-spacing:-.02em; word-break:keep-all; }
+.foot-ch-card small{ font-size:11.5px; color:#9AA4C7; line-height:1.5; word-break:keep-all; }
+.foot-ch-card .fc-arrow{ position:absolute; top:12px; right:12px; color:#6E7A9E; transition:color .18s ease; }
+.foot-ch-card .fc-arrow svg{ width:12px; height:12px; }
+.foot-ch-card:hover .fc-arrow{ color:var(--lime); }
+.foot-ch-card:focus-visible{ outline:2px solid var(--lime); outline-offset:2px; }
+@media (max-width:900px){ .foot-ch-grid{ grid-template-columns:repeat(2,1fr); } .foot-ch-card:last-child{ grid-column:1 / -1; } }
+@media (max-width:430px){
+  .foot-ch{ margin-top:24px; padding-top:20px; }
+  .foot-ch-grid{ grid-template-columns:1fr; gap:8px; }
+  .foot-ch-card{ grid-column:auto !important; padding:13px 14px 12px; }
+  .foot-ch-card b{ font-size:13.5px; }
+}
