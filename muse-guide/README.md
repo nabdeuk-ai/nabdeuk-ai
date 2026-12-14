@@ -18,7 +18,9 @@ v5(2026-12-13)는 **대기업 프로덕트 랜딩급 리뉴얼 + 품격 있는 �
 ⑥ **데모 스크린샷 3종 재캡처**: 로고 3종·건물 아이콘 제거 반영, 3자 토론·답글 인용 / 안건·결론 카드 / 첨부·화면 비우기 장면(900×1099 WebP).
 ⑦ **날짜 최신화**: 화면의 업데이트·기준일 표기를 모두 `2026.12.13`으로(출시일 12.10, 첫날 리포트 12.10, 단타 12.11, X 게시물 12.11 같은 **사건 날짜는 사실이라 그대로**).
 
-- 제작: 납득이 | 쉬운 AI 연구소 (@nabdeuk_ai) · 2026-12-13
+v5.12(2026-12-14)은 **푸터 하단 '납득이 채널' 블록** — 블로그(`officework-ai.tistory.com`)·유튜브(`@납득이의AI생존기`)·인스타그램(`@nabdeuk_ai`)·스레드(`@nabdeuk_ai`)·X(`@nabdeuk_ai`) 5장 카드를 `.foot-ch`에 추가. 데스크톱 5열 / 900px 이하 2열(마지막 카드 전폭) / 430px 이하 1열, 전 폭에서 가로 스크롤 0. 기존 `.foot-links`의 X 링크는 카드로 옮겨 중복 제거(나머지 페이지 내 링크는 유지), 새 링크는 `target="_blank" rel="noopener noreferrer"`.
+
+- 제작: 납득이 | 쉬운 AI 연구소 (@nabdeuk_ai) · 2026-12-14
 - 공개 주소: https://nabdeuk-ai.github.io/nabdeuk-ai/muse-guide/
 - 배포 위치: GitHub `nabdeuk-ai/nabdeuk-ai` 리포 `muse-guide/` · GitHub Pages(branch `main`, `/ (root)`)
 - 의존성: 없음. 빌드 없음. HTML/CSS/JS 3파일 + 이미지(WebP, 총 1.5MB 이하) + Pretendard CDN
