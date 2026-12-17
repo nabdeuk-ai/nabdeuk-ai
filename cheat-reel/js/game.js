@@ -238,7 +238,32 @@ function sfx(name, gain, rate) {
    oscillator costs 0 bytes of download.  Everything is gated by OPT.sfx and
    unlocked from the same first gesture as the samples, so the options slider
    still owns the whole mix. */
-const WA = { ctx: null, master: null, dead: false };
+const WA = { ctx: null, master: null, lim: null, dead: false };
+/* v2.2.3 — the synth bus.  Before this the master gain fed the speakers directly:
+   the 777 stack (sub thump + coin run + sparkle tail + the WAV samples under it)
+   summed past 0 dBFS on the loud part of a fever, so phones with a fixed output
+   clipped it into a crackle.  A limiter now sits at the end of the bus and the
+   sub/impact hits are trimmed, so the whole mix is quieter at the top but keeps
+   its shape.  waChain() is shared with the offline probe in tools/verify_v223.py. */
+function waChain(c) {
+  const master = c.createGain();
+  master.gain.value = 0.62;
+  let lim = null;
+  try {
+    lim = c.createDynamicsCompressor();
+    lim.threshold.value = -9;
+    lim.knee.value = 6;
+    lim.ratio.value = 12;
+    lim.attack.value = 0.003;
+    lim.release.value = 0.24;
+    master.connect(lim);
+    lim.connect(c.destination);
+  } catch (e) {
+    master.connect(c.destination);
+    lim = null;
+  }
+  return { master, lim };
+}
 function waCtx() {
   if (WA.dead) return null;
   if (WA.ctx) return WA.ctx;
@@ -246,9 +271,8 @@ function waCtx() {
   if (!AC) { WA.dead = true; return null; }
   try {
     WA.ctx = new AC();
-    WA.master = WA.ctx.createGain();
-    WA.master.gain.value = 0.7;
-    WA.master.connect(WA.ctx.destination);
+    const ch = waChain(WA.ctx);
+    WA.master = ch.master; WA.lim = ch.lim;
   } catch (e) { WA.dead = true; return null; }
   return WA.ctx;
 }
@@ -256,7 +280,9 @@ function waOn() {
   if (!AU.live) return false;
   const c = waCtx();
   if (!c) return false;
-  if (c.state === 'suspended') { try { c.resume(); } catch (e) { } }
+  /* an OfflineAudioContext rejects resume(); swallow it so a probe never
+     shows up as a console error on a real page */
+  if (c.state === 'suspended') { try { const pr = c.resume(); if (pr && pr.catch) pr.catch(() => { }); } catch (e) { } }
   const v = clamp(OPT.sfx, 0, 1);
   if (v <= 0.001) return false;
   try { WA.master.gain.setTargetAtTime(v * 0.8, c.currentTime, 0.01); } catch (e) { }
@@ -300,8 +326,8 @@ const WA_SCALE = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98];
 function waJackpot(level) {
   if (!waOn()) return;
   const n = Math.round(clamp(level || 3, 1, 6));
-  waTone(132, 0, 0.30, 'sine', 0.55, 44);
-  waNoise(0, 0.16, 0.22, 900);
+  waTone(132, 0, 0.30, 'sine', 0.40, 44);
+  waNoise(0, 0.16, 0.18, 900);
   for (let i = 0; i <= n; i++) {
     const f = WA_SCALE[Math.min(WA_SCALE.length - 1, i)];
     waTone(f, 0.04 + i * 0.058, 0.17, 'square', 0.085, null, i % 2 ? 7 : -7);
@@ -312,17 +338,17 @@ function waJackpot(level) {
 /* the boss falling over: two octaves down and a long dark tail */
 function waBossKill() {
   if (!waOn()) return;
-  waTone(180, 0, 0.55, 'sawtooth', 0.30, 32);
-  waTone(96, 0.02, 0.75, 'sine', 0.45, 26);
-  waNoise(0, 0.5, 0.26, 220);
+  waTone(180, 0, 0.55, 'sawtooth', 0.24, 32);
+  waTone(96, 0.02, 0.75, 'sine', 0.34, 26);
+  waNoise(0, 0.5, 0.21, 220);
   [392, 523.25, 659.25].forEach((f, i) => waTone(f, 0.25 + i * 0.09, 0.5, 'triangle', 0.08));
 }
 /* a single big number landing */
 function waBigHit(power) {
   if (!waOn()) return;
   const p = clamp((power || 1) / 1200, 0.2, 1);
-  waTone(150, 0, 0.16, 'square', 0.18 + p * 0.2, 60);
-  waNoise(0, 0.10, 0.12 + p * 0.14, 1400);
+  waTone(150, 0, 0.16, 'square', 0.15 + p * 0.16, 60);
+  waNoise(0, 0.10, 0.10 + p * 0.11, 1400);
 }
 
 /* ------------------------------------------------------------------ fx helpers */
@@ -407,7 +433,8 @@ function summaryText(st) {
   st = st || S || {};
   const best = st.best || { dmg: 0, sym: null, crit: false };
   const relics = summaryRelics(st);
-  const head = (st.result === 'defeat') ? t('card.defeat', { n: st.node || 1 }) : t('card.clear');
+  const head = (st.result === 'defeat') ? t('card.defeat', { n: st.node || 1 })
+    : (S && S.cardLive) ? t('card.live', { n: st.node || 1 }) : t('card.clear');
   const lines = [
     'CHEAT REEL · ' + head + ' · ' + t('card.wave', { n: st.node || 0, m: waveTotal() }),
     t('card.score') + ' ' + fmt(summaryScore(st)),
@@ -445,7 +472,9 @@ function cardCanvas() {
   txt(q, t('card.sub'), cx, 232, { size: 24, color: 'rgba(255,222,164,0.88)', align: 'center', letter: 5 });
   hairline(q, cx - 220, 268, 440, 'rgba(255,205,120,0.45)');
   /* where the run ended */
-  txt(q, (st.result === 'defeat' ? t('card.defeat', { n: st.node || 1 }) : t('card.clear')) + '  ·  ' + t('card.wave', { n: st.node || 0, m: waveTotal() }), cx, 322, {
+  const headLine = st.result === 'defeat' ? t('card.defeat', { n: st.node || 1 })
+    : (S && S.cardLive) ? t('card.live', { n: st.node || 1 }) : t('card.clear');
+  txt(q, headLine + '  ·  ' + t('card.wave', { n: st.node || 0, m: waveTotal() }), cx, 322, {
     size: 28, color: '#ffd98a', align: 'center', letter: 2
   });
   /* power score */
@@ -483,13 +512,29 @@ function cardCanvas() {
   const crew = (st.crew || []).filter(c2 => DEF[c2.id] && !DEF[c2.id].house).map(c2 => DEF[c2.id].name);
   txt(q, t('card.crew'), cx, 1186, { size: 18, color: 'rgba(172,212,244,0.7)', align: 'center', letter: 6 });
   txt(q, crew.join('  ·  '), cx, 1218, { size: 22, color: '#dfe9f8', align: 'center', letter: 2 });
-  hairline(q, cx - 260, 1248, 520, 'rgba(255,205,120,0.30)');
-  /* footer */
-  txt(q, 'nabdeuk-ai.itch.io/cheat-reel-demo', cx, 1284, { size: 22, color: '#ffe6a8', align: 'center', letter: 1 });
+
+  /* footer — a retro strip that carries the play URL (v2.2.3).  The card is the
+     thing that travels off-site, so the address is on the card itself instead of
+     a line that shrank into the border. */
+  panel(q, 96, 1230, 888, 68, {
+    r: 12, top: 'rgba(26,19,6,0.96)', bot: 'rgba(8,6,3,0.98)',
+    stroke: 'rgba(255,205,120,0.55)', shadow: false
+  });
+  q.save();
+  q.fillStyle = '#ffe6a8'; q.shadowColor = PAL.gold; q.shadowBlur = 14;
+  q.beginPath(); q.moveTo(126, 1257); q.lineTo(142, 1264); q.lineTo(126, 1271); q.closePath(); q.fill();
+  q.restore();
+  fitText(q, t('card.cta'), 154, 1265, 330, { size: 19, color: '#ffe6a8', align: 'left', letter: 1.2 });
+  q.save(); q.strokeStyle = 'rgba(255,205,120,0.28)'; q.lineWidth = 1;
+  q.beginPath(); q.moveTo(508, 1247); q.lineTo(508, 1281); q.stroke(); q.restore();
+  txt(q, 'nabdeuk-ai.itch.io/cheat-reel-demo', 958, 1266, { size: 22, color: '#f4e7cd', align: 'right', letter: .6 });
   return c;
 }
-function openCard() {
+function openCard(o) {
   if (!S) return;
+  /* o.live: opened mid-run from the jackpot banner — the card must not claim the
+     demo was cleared, it says which wave the run is on. */
+  S.cardLive = !!(o && o.live);
   S.cardImg = cardCanvas();
   S.cardOpen = true;
   sfx('click', .6);
@@ -1563,7 +1608,7 @@ function gotoDemo() {
   S.paused = false; S.aiming = false; S.kbAim = false;
   /* v2.2.2 — a card left open on the clear panel must not sit over the demo
      screen (its buttons would cover the panel's own share row) */
-  S.cardOpen = false; S.cardImg = null;
+  S.cardOpen = false; S.cardImg = null; S.cardLive = false;
   S.battle = null; S.cine = null; S.badge = null;
   DEMO_T0 = T;
   SCR = 'demo';
@@ -1611,7 +1656,7 @@ function endRun(victory) {
   S.resultT = 0;
   S.dead = true;
   S.aiming = false;
-  S.cardOpen = false; S.cardImg = null;
+  S.cardOpen = false; S.cardImg = null; S.cardLive = false;
   SCR = 'end';
   clearRun();
   sfx(victory ? 'victory' : 'defeat', 1);

@@ -436,7 +436,7 @@ function drawDeskBattle() {
   uLabel(t('common.squad'), DL.left, 74, { size: 12 });
   const act = S.crew.filter(c => !DEF[c.id].house);
   act.forEach((c, i) => uHeroCard(DL.left, 82 + i * 100, DL.leftW, 92, c, i));
-  uLabel(t('common.relics') + '  ' + S.relics.length + '/8', DL.left, 396, { size: 12 });
+  uLabel(t('common.relics') + '  ' + S.relics.length + '/' + ITEMS.length, DL.left, 396, { size: 12 });
   ITEMS.filter(it => S.relics.indexOf(it.id) >= 0).forEach((it, i) => {
     const bx = DL.left + (i % 4) * 44, by = 404 + ((i / 4) | 0) * 42;
     ctx.save(); rrPath(ctx, bx, by, 38, 38, 6); ctx.fillStyle = 'rgba(8,16,28,0.92)'; ctx.fill();
@@ -665,6 +665,17 @@ function uJackpotBanner(cx, cy, scale) {
   if (jp.sub) txt(ctx, jp.sub, cx + w / 2 - 16 * s, cy - h / 2 + 16 * s, {
     size: 11 * s, color: boss ? PAL.crimHi : PAL.goldHi, align: 'right', letter: ls(1.6)
   });
+  /* v2.2.3 — the fever is the moment worth posting, so the band itself is the
+     save hook: tap it and the build card opens over the battle.  A 0.22 s grace
+     keeps the spin that caused the fever from opening it by itself, and the boss
+     kill is left out because that already walks into the result panel. */
+  if (jp.kind !== 'boss' && jp.t > 0.22) {
+    const fs = Math.max(9, 10.5 * s);
+    txt(ctx, t('jp.save'), cx - w / 2 + 16 * s, cy - h / 2 + 15 * s, {
+      size: fs, color: rgba(PAL.gold, .95), align: 'left', letter: ls(1.2)
+    });
+    hot('jp_save', cx - w / 2, cy - h / 2, w, h, () => { S.jp = null; openCard({ live: true }); });
+  }
   ctx.restore();
 }
 function uBossIntro() {
@@ -730,7 +741,9 @@ function drawCodex() {
     txt(ctx, t(hh.key + '.fx'), bx + 152, by + 46, { size: TY.micro, color: 'rgba(190,225,250,0.8)', align: 'left', letter: .2 });
   });
 
-  uLabel(t('codex.relics') + '  ' + relics.length + '/8', x + 28, y + 434, { size: 12, color: 'rgba(255,225,170,0.95)' });
+  /* v2.2.3 — 15 relics, so the shelf reads "owned / pool" instead of the old
+     /8 page size, which told players the pool was only eight long. */
+  uLabel(t('codex.relics') + '  ' + relics.length + '/' + ITEMS.length, x + 28, y + 434, { size: 12, color: 'rgba(255,225,170,0.95)' });
   const PER = 8, pages = Math.max(1, Math.ceil(ITEMS.length / PER));
   if (CODEX_PG >= pages) CODEX_PG = 0;
   if (pages > 1) {
@@ -1204,7 +1217,7 @@ function drawDeskShop() {
   txt(ctx, fmt(S.gold), 796, 471, { size: 18, color: PAL.goldHi, align: 'left' });
   txt(ctx, t('shop.gold'), 780, 494, { size: TY.micro, color: C_DIM, align: 'left', letter: .8 });
   txt(ctx, t('shop.stock') + ' ' + S.shopStock.filter(s => !s.sold).length + '/4', 780, 516, { size: 12, color: 'rgba(200,228,250,0.85)', align: 'left', letter: .4 });
-  txt(ctx, t('map.relics') + ' ' + S.relics.length + '/8', 780, 536, { size: 12, color: 'rgba(200,228,250,0.7)', align: 'left', letter: .4 });
+  txt(ctx, t('map.relics') + ' ' + S.relics.length + '/' + ITEMS.length, 780, 536, { size: 12, color: 'rgba(200,228,250,0.7)', align: 'left', letter: .4 });
 
   btn('shopReroll', 30, 600, 300, 48, S.shopRerolled ? t('shop.reroll', { n: 40 }) : t('shop.freereroll'), { size: TY.small, onClick: rerollShop });
   btn('shopLeave', 340, 600, 300, 48, t('shop.leave'), { primary: true, size: 14, letter: ls(1.8), onClick: gotoMap });

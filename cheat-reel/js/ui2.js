@@ -358,7 +358,7 @@ function drawCodexPhone(P) {
     txt(ctx, t(hh.key + '.fx'), x + P(18) + P(100), by + P(24), { size: P(11), color: 'rgba(190,225,250,0.8)', align: 'left', letter: 0 });
   });
   cy += 3 * P(46) + P(16);
-  uLabel(t('codex.relics') + '  ' + S.relics.length + '/8', x + P(18), cy, { size: P(13), color: 'rgba(255,225,170,0.95)' });
+  uLabel(t('codex.relics') + '  ' + S.relics.length + '/' + ITEMS.length, x + P(18), cy, { size: P(13), color: 'rgba(255,225,170,0.95)' });
   const CPER = 8, cpages = Math.max(1, Math.ceil(ITEMS.length / CPER));
   if (CODEX_PG >= cpages) CODEX_PG = 0;
   if (cpages > 1) {
@@ -538,7 +538,7 @@ function drawPhoneMap() {
   let y = P(50);
   panel(ctx, P(16), y, W - P(32), P(112), { r: 10 });
   txt(ctx, t('map.title'), P(28), y + P(20), { size: P(15), color: '#f2f8ff', glow: PAL.cyan, blur: 8, align: 'left', letter: .4 });
-  txt(ctx, t('map.relics') + ' ' + S.relics.length + '/8', W - P(28), y + P(20), { size: P(10), color: 'rgba(190,225,250,0.85)', align: 'right' });
+  txt(ctx, t('map.relics') + ' ' + S.relics.length + '/' + ITEMS.length, W - P(28), y + P(20), { size: P(10), color: 'rgba(190,225,250,0.85)', align: 'right' });
   coinFace(ctx, P(32), y + P(44), P(8), 1);
   txt(ctx, fmt(S.gold), P(46), y + P(44), { size: P(15), color: '#ffe6a8', align: 'left' });
   txt(ctx, Math.round(S.hp) + ' / ' + S.maxhp, P(150), y + P(44), { size: P(11), color: '#c8ffe6', align: 'left' });

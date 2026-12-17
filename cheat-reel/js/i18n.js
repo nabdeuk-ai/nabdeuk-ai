@@ -1497,7 +1497,7 @@ Object.assign(I18N.zh, {
 Object.assign(I18N.en, {
   'demo.badge': 'DEMO · WAVES 1–5',
   'hud.wave.demo': 'DEMO · WAVE {n}/5',
-  'demo.kicker': 'v2.2.2 · FREE DEMO',
+  'demo.kicker': 'v2.2.3 · FREE DEMO',
   'demo.title': 'DEMO COMPLETE',
   'demo.sub': 'WAVES 1–5 CLEARED',
   'demo.stats': 'WAVES {w}/5 · GOLD {g} · RELICS {r}',
@@ -1519,7 +1519,7 @@ Object.assign(I18N.en, {
 Object.assign(I18N.ko, {
   'demo.badge': '데모 · 웨이브 1–5',
   'hud.wave.demo': '데모 · 웨이브 {n}/5',
-  'demo.kicker': 'v2.2.2 · 무료 데모',
+  'demo.kicker': 'v2.2.3 · 무료 데모',
   'demo.title': '데모 완료',
   'demo.sub': '웨이브 1–5 클리어',
   'demo.stats': '웨이브 {w}/5 · 골드 {g} · 유물 {r}',
@@ -1541,7 +1541,7 @@ Object.assign(I18N.ko, {
 Object.assign(I18N.ja, {
   'demo.badge': 'デモ · ウェーブ1–5',
   'hud.wave.demo': 'デモ · ウェーブ{n}/5',
-  'demo.kicker': 'v2.2.2 · 無料デモ',
+  'demo.kicker': 'v2.2.3 · 無料デモ',
   'demo.title': 'デモ完了',
   'demo.sub': 'ウェーブ1–5 クリア',
   'demo.stats': 'ウェーブ{w}/5 · ゴールド{g} · レリック{r}',
@@ -1563,7 +1563,7 @@ Object.assign(I18N.ja, {
 Object.assign(I18N.zh, {
   'demo.badge': '演示 · 第1–5波',
   'hud.wave.demo': '演示 · 第{n}/5波',
-  'demo.kicker': 'v2.2.2 · 免费演示',
+  'demo.kicker': 'v2.2.3 · 免费演示',
   'demo.title': '演示完成',
   'demo.sub': '第1–5波 已通关',
   'demo.stats': '第{w}/5波 · 金币{g} · 遗物{r}',
@@ -1589,7 +1589,7 @@ Object.assign(I18N.zh, {
    other three (each pack keeps its own idiom).
    ================================================================== */
 Object.assign(I18N.en, {
-  'brand.ver': 'v2.2.2 · DEMO BUILD',
+  'brand.ver': 'v2.2.3 · DEMO BUILD',
   'item.chain_lock.name': 'CHAIN LOCK', 'item.chain_lock.fx': '+5% damage for every step of the combo.',
   'item.twin_reel.name': 'TWIN REEL', 'item.twin_reel.fx': 'Pairs strike a second time at 70% damage.',
   'item.gilded_seven.name': 'GILDED SEVEN', 'item.gilded_seven.fx': 'Sevens hit 40% harder; triple sevens pay +25% gold.',
@@ -1600,6 +1600,8 @@ Object.assign(I18N.en, {
   'tag.combo': 'COMBO', 'tag.double': 'DOUBLE', 'tag.last_hp': 'LAST HP', 'tag.scout': 'SCOUT', 'tag.pact': 'PACT', 'tag.forge': 'FORGE',
   'jp.title': 'JACKPOT', 'jp.boss': 'BOSS DOWN', 'jp.sub': '×{n} CHAIN',
   'jp.fever': 'FEVER', 'jp.big': 'BIG HIT',
+  'jp.save': 'TAP TO SAVE YOUR BUILD CARD',
+  'card.live': 'RUN IN PROGRESS',
   'battle.pact': 'BLOOD PACT · −{n} HP, +25% damage', 'battle.pacthp': '−{n} HP · PACT',
   'share.saved': 'Image saved — post it anywhere',
   'share.title': 'YOUR BUILD CARD',
@@ -1617,7 +1619,7 @@ Object.assign(I18N.en, {
   'demo.share': 'Share this build'
 });
 Object.assign(I18N.ko, {
-  'brand.ver': 'v2.2.2 · 데모 빌드',
+  'brand.ver': 'v2.2.3 · 데모 빌드',
   'item.chain_lock.name': '연쇄 자물쇠', 'item.chain_lock.fx': '콤보 1단계마다 피해 +5%.',
   'item.twin_reel.name': '쌍둥이 릴', 'item.twin_reel.fx': '페어가 70% 피해로 한 번 더 들어갑니다.',
   'item.gilded_seven.name': '금빛 세븐', 'item.gilded_seven.fx': '세븐 피해 +40%, 777 트리플 골드 +25%.',
@@ -1628,6 +1630,8 @@ Object.assign(I18N.ko, {
   'tag.combo': '연쇄', 'tag.double': '이중', 'tag.last_hp': '빈사', 'tag.scout': '예지', 'tag.pact': '혈맹', 'tag.forge': '단련',
   'jp.title': '잭팟', 'jp.boss': '보스 격파', 'jp.sub': '×{n} 연쇄',
   'jp.fever': '피버', 'jp.big': '한 방',
+  'jp.save': '탭해서 빌드 카드 저장',
+  'card.live': '런 진행 중',
   'battle.pact': '혈맹 · −{n} 생명력, 피해 +25%', 'battle.pacthp': '−{n} 생명력 · 혈맹',
   'share.saved': '이미지를 저장했습니다',
   'share.title': '내 빌드 카드',
@@ -1645,7 +1649,7 @@ Object.assign(I18N.ko, {
   'demo.share': '이 빌드 공유하기'
 });
 Object.assign(I18N.ja, {
-  'brand.ver': 'v2.2.2 · デモ版',
+  'brand.ver': 'v2.2.3 · デモ版',
   'item.chain_lock.name': '連鎖の錠', 'item.chain_lock.fx': 'コンボ1段ごとにダメージ +5%。',
   'item.twin_reel.name': '双子リール', 'item.twin_reel.fx': 'ペアが70%ダメージでもう一度入る。',
   'item.gilded_seven.name': '黄金のセブン', 'item.gilded_seven.fx': 'セブンのダメージ +40%、777のゴールド +25%。',
@@ -1656,6 +1660,8 @@ Object.assign(I18N.ja, {
   'tag.combo': '連鎖', 'tag.double': '二連', 'tag.last_hp': '瀕死', 'tag.scout': '予知', 'tag.pact': '血盟', 'tag.forge': '鍛冶',
   'jp.title': 'ジャックポット', 'jp.boss': 'ボス撃破', 'jp.sub': '×{n} 連鎖',
   'jp.fever': 'フィーバー', 'jp.big': '大ヒット',
+  'jp.save': 'タップでビルドカード保存',
+  'card.live': 'ラン進行中',
   'battle.pact': '血盟 · −{n} HP、ダメージ +25%', 'battle.pacthp': '−{n} HP · 血盟',
   'share.saved': '画像を保存しました',
   'share.title': 'ビルドカード',
@@ -1673,7 +1679,7 @@ Object.assign(I18N.ja, {
   'demo.share': 'このビルドを共有'
 });
 Object.assign(I18N.zh, {
-  'brand.ver': 'v2.2.2 · 演示版',
+  'brand.ver': 'v2.2.3 · 演示版',
   'item.chain_lock.name': '连锁锁', 'item.chain_lock.fx': '每层连击伤害 +5%。',
   'item.twin_reel.name': '双生转轮', 'item.twin_reel.fx': '对子以70%伤害再打一次。',
   'item.gilded_seven.name': '鎏金七', 'item.gilded_seven.fx': '七的伤害 +40%，777金币 +25%。',
@@ -1684,6 +1690,8 @@ Object.assign(I18N.zh, {
   'tag.combo': '连锁', 'tag.double': '双重', 'tag.last_hp': '垂危', 'tag.scout': '预知', 'tag.pact': '血盟', 'tag.forge': '锻造',
   'jp.title': '头奖', 'jp.boss': '首领击破', 'jp.sub': '×{n} 连锁',
   'jp.fever': '狂热', 'jp.big': '重击',
+  'jp.save': '点击保存构筑卡',
+  'card.live': '对局进行中',
   'battle.pact': '血盟 · −{n} 生命，伤害 +25%', 'battle.pacthp': '−{n} 生命 · 血盟',
   'share.saved': '图片已保存',
   'share.title': '我的构筑卡',

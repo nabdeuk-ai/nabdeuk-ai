@@ -292,13 +292,84 @@ function relicSigil(ctx, key, cx, cy, size, alpha = 1) {
   ctx.beginPath();
   ctx.moveTo(0, -r * .52); ctx.lineTo(r * .46, 0); ctx.lineTo(0, r * .52); ctx.lineTo(-r * .46, 0);
   ctx.closePath(); ctx.strokeStyle = rgba(col, .45); ctx.lineWidth = Math.max(1, size * 0.02); ctx.stroke();
-  /* rune */
-  ctx.fillStyle = '#f6fbff';
-  ctx.font = '900 ' + Math.round(size * 0.42) + 'px Rajdhani, sans-serif';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.shadowColor = col; ctx.shadowBlur = size * 0.18;
-  ctx.fillText(RUNE_FALLBACK[key] || '◇', 0, size * 0.02);
+  /* v2.2.3 — a drawn glyph instead of a rune character */
+  relicGlyph(ctx, key, r, col, size);
   ctx.restore();
+}
+/* Every synergy relic draws its own mark with paths.  v2.2.2 printed a rune
+   character (∞ Ⅱ ✚ ◎ ☾ ★) and the bundled Rajdhani/Noto subsets have no ✚ ◎ ☾ ★,
+   so three of the seven showed up as an empty box next to eight painted relics.
+   Paths keep all fifteen looking like one set and stay sharp at 22 px (shop
+   row), 38 px (phone card) and 76 px (codex). */
+function relicGlyph(c, key, r, col, size) {
+  const LW = Math.max(1.4, r * 0.16);
+  c.save();
+  c.lineJoin = 'round'; c.lineCap = 'round';
+  c.strokeStyle = '#f8fcff'; c.fillStyle = '#f8fcff';
+  c.lineWidth = LW;
+  c.shadowColor = col; c.shadowBlur = size * 0.16;
+  const K = r;   // local radius; 1 unit = K px
+  if (key === 'item_chain_lock') {
+    /* two links hooked together */
+    c.rotate(-0.62);
+    [-0.24, 0.24].forEach(dx => {
+      c.beginPath();
+      c.ellipse(dx * K, 0, K * 0.30, K * 0.50, 0, 0, TAU);
+      c.stroke();
+    });
+  } else if (key === 'item_twin_reel') {
+    /* two reels side by side, each with a hit line */
+    [-0.30, 0.30].forEach(dx => {
+      rrPath(c, dx * K - K * 0.20, -K * 0.46, K * 0.40, K * 0.92, K * 0.09);
+      c.stroke();
+      c.beginPath(); c.arc(dx * K, 0, K * 0.075, 0, TAU); c.fill();
+    });
+  } else if (key === 'item_gilded_seven') {
+    /* a solid 7 */
+    const w = K * 0.80, h = K * 0.90, t = h * 0.30;
+    c.beginPath();
+    c.moveTo(-w / 2, -h / 2); c.lineTo(w / 2, -h / 2); c.lineTo(w / 2, -h / 2 + t * 0.78);
+    c.lineTo(w * 0.10, h / 2); c.lineTo(-w * 0.20, h / 2); c.lineTo(w * 0.20, -h / 2 + t * 0.62);
+    c.lineTo(-w / 2, -h / 2 + t * 0.62); c.closePath();
+    c.fill();
+  } else if (key === 'item_last_stand') {
+    /* a shield with a cross — hold the line at low HP */
+    c.beginPath();
+    c.moveTo(0, -K * 0.52); c.lineTo(K * 0.44, -K * 0.34); c.lineTo(K * 0.38, K * 0.16);
+    c.quadraticCurveTo(K * 0.30, K * 0.42, 0, K * 0.54);
+    c.quadraticCurveTo(-K * 0.30, K * 0.42, -K * 0.38, K * 0.16);
+    c.lineTo(-K * 0.44, -K * 0.34); c.closePath();
+    c.stroke();
+    c.lineWidth = LW * 1.1;
+    c.beginPath(); c.moveTo(0, -K * 0.20); c.lineTo(0, K * 0.22);
+    c.moveTo(-K * 0.17, K * 0.01); c.lineTo(K * 0.17, K * 0.01); c.stroke();
+  } else if (key === 'item_oracle_lens') {
+    /* a lens: ring, glint, handle */
+    c.beginPath(); c.arc(-K * 0.06, -K * 0.06, K * 0.36, 0, TAU); c.stroke();
+    c.beginPath(); c.arc(-K * 0.16, -K * 0.16, K * 0.08, 0, TAU); c.fill();
+    c.beginPath(); c.moveTo(K * 0.20, K * 0.20); c.lineTo(K * 0.46, K * 0.46); c.stroke();
+  } else if (key === 'item_blood_pact') {
+    /* a drop — the pact is paid in HP */
+    c.beginPath();
+    c.moveTo(0, -K * 0.54);
+    c.bezierCurveTo(K * 0.34, -K * 0.10, K * 0.40, K * 0.12, K * 0.34, K * 0.28);
+    c.bezierCurveTo(K * 0.26, K * 0.52, -K * 0.26, K * 0.52, -K * 0.34, K * 0.28);
+    c.bezierCurveTo(-K * 0.40, K * 0.12, -K * 0.34, -K * 0.10, 0, -K * 0.54);
+    c.closePath(); c.fill();
+  } else if (key === 'item_star_forge') {
+    /* a five-point star */
+    c.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 5;
+      const rr = i % 2 ? K * 0.22 : K * 0.50;
+      const x = Math.cos(a) * rr, y = Math.sin(a) * rr;
+      i ? c.lineTo(x, y) : c.moveTo(x, y);
+    }
+    c.closePath(); c.fill();
+  } else {
+    c.beginPath(); c.arc(0, 0, K * 0.30, 0, TAU); c.fill();
+  }
+  c.restore();
 }
 
 /* ------------------------------------------------------------------ frames */
