@@ -1,4 +1,4 @@
-# CHEAT REEL — v2.2.1 Web Build
+# CHEAT REEL — v2.2.2 Web Build
 
 > **RIG YOUR OWN LUCK**
 > 네온 CRT 슬롯 × 오토배틀 × 로그라이트. 3×3 릴을 돌리고, **RIG GAUGE**가 차면 원하는 릴을 1칸 **NUDGE**해 3-MATCH를 강제로 만든다.
@@ -14,7 +14,7 @@
 
 - 브라우저에서 `index.html`을 그대로 연다 (파일 직접 열기 OK).
 - 로컬 서버: `python3 -m http.server 8080` → `http://localhost:8080/`
-- itch.io 업로드: **`dist/cheat-reel-v2.2.1-demo-web.zip`**을 그대로 HTML 게임으로 업로드. ZIP 루트에 `index.html`이 있어야 한다.
+- itch.io 업로드: **`dist/cheat-reel-v2.2.2-demo-web.zip`**을 그대로 HTML 게임으로 업로드. ZIP 루트에 `index.html`이 있어야 한다.
 
 ## 무료 데모 게이트 (웨이브 1–5) — 2026-12-12
 
@@ -22,7 +22,7 @@ itch.io 무료 데모는 웨이브 5에서 끝난다. 같은 코드가 두 갈�
 
 | 빌드 | 게이트 켜는 법 | 용도 |
 | --- | --- | --- |
-| itch ZIP (`dist/cheat-reel-v2.2.1-demo-web.zip`) | `index.html`에 `window.CHEAT_REEL_DEMO = true` 주입(빌드 시 자동) | 쿼리 없이 실행해도 데모 |
+| itch ZIP (`dist/cheat-reel-v2.2.2-demo-web.zip`) | `index.html`에 `window.CHEAT_REEL_DEMO = true` 주입(빌드 시 자동) | 쿼리 없이 실행해도 데모 |
 | GitHub Pages 라이브 | `?demo=1` (예: `.../cheat-reel/?demo=1&lang=ko`) | 라이브에서 데모 검수 |
 | GitHub Pages 라이브 기본 URL | 없음 | 지금과 같은 풀 버전 |
 
@@ -39,12 +39,64 @@ itch.io 무료 데모는 웨이브 5에서 끝난다. 같은 코드가 두 갈�
 
 ```bash
 export LD_LIBRARY_PATH=/workspace/.tools/chlibs/usr/lib/x86_64-linux-gnu
-python3 tools/build_zip.py     # dist/cheat-reel-v2.2.1-demo-web.zip (73 files, 9.65 MB)
+python3 tools/build_zip.py --out dist/cheat-reel-v2.2.2-demo-web.zip   # 73 files, 9.66 MB
 python3 tools/verify_demo.py   # 87항목: ZIP 플래그·라이브 ?demo=1·4개국어 패널·잠금 노드·세이브 차단·폰 4종 레이아웃
 python3 tools/verify_itch_embed.py  # 15항목: 공개 itch 페이지의 실제 iframe에서 웨이브 5 게이트·잠금 노드·CTA
 ```
 
 금지어 규칙: 데모 패널 문구에는 `bet/wager/casino/cash/gambling/베팅/카지노/현금/환전/도박`을 쓰지 않는다(`verify_demo.py` D5가 4개국어로 검사).
+
+## v2.2.2 — 도파민 연출 · 빌드 공유 카드 · 시너지 유물 7종 (2026-12-17)
+
+에셋을 더 만들지 않고 **손맛과 자랑거리**로 승부한 버전. 새 다운로드 0바이트(전부 코드·신스 사운드).
+
+### 1. 잭팟 연출 (a)
+- `jackpotFever()` 하나로 세 순간을 같은 언어로 묶었다: **777 트리플/세븐 릴라인**, **800+ 한 방**, **보스 처치**.
+- 셰이크 22~26 · 플래시 0.42~0.55 · 슬로우모션 0.25~0.35× · 진동 패턴 · 시네마틱 컷인과 동시 발생.
+- **황금 연쇄 배수 팝업**: `×2 ×3 ×4 ×5`가 0.09초 간격으로 배너 안에서 차례로 커진다(마지막 항이 가장 밝고 크다). 배너 밖으로 나가지 않게 배너 내부에서 그리므로 어떤 해상도에서도 인물·릴·버튼을 가리지 않는다.
+- **Web Audio 신스 레이어**(`waJackpot`·`waBossKill`·`waBigHit`): 서브 베이스 타격 + 5음 상승 코인 아르페지오 + 스파클 테일. 기존 WAV 샘플러 밑에 깔리고 `OPT.sfx` 슬라이더가 전체 믹스를 그대로 지배한다. 첫 제스처에서 `AudioContext` 언락.
+- 배경: 데스크톱은 캐비닛 하단(중앙 496, 314)이라 777 라인을 가리지 않고, 폰은 적 HP바와 아군 초상 사이 빈 밴드(hudH+112, 0.58 스케일).
+
+### 2. 빌드 공유 카드 (b)
+- **데모 클리어 패널 · 런 종료(패배) 패널 · 데스크톱/폰 모두**에 `카드 저장` · `텍스트 복사` 두 버튼.
+- 카드 이미지: **1080×1350 (4:5, X·레드릿 크롭 안전)** — 타이틀·빌드 카드 · 클리어/사망 웨이브 · **파워 스코어** · 최고 한 방(CRIT 표기) · 잭팟 수 · 골드 · 유물 8슬롯(빈 슬롯은 점선) · 크루 · 데모 URL. 희귀도 색은 카드에서 그대로.
+- 파워 스코어 = 최고 한 방 + 골드×2 + 유물×150 + 잭팟×300 + 웨이브×120.
+- `카드 저장` → PNG 다운로드 + 카드 미리보기 오버레이(저장이 막히는 환경에서는 길게 눌러 저장 안내). `텍스트 복사` → 6줄 요약(웨이브·파워·최고 한 방·유물 조합·잭팟/골드·URL)을 클립보드로(`navigator.clipboard` → `execCommand` 폴백).
+- 4개국어 전부. 오버레이에는 복사될 텍스트가 그대로 보여서 무엇이 나가는지 확인 가능.
+- **itch 임베드 실측**: 크로스오리진 iframe 안에서 실제 마우스 클릭으로 PNG 다운로드·클립보드 복사 모두 성공(`tools/verify_embed_share.py`).
+
+### 3. 시너지 유물 7종 (c)
+유물 풀 **8 → 15종**(상점 4칸 풀도 15종에서 뽑는다). 전부 실효과 + 4개국어 이름·설명·태그.
+
+| 유물 | 등급 | 가격 | 효과 | 실측 |
+| --- | --- | --- | --- | --- |
+| CHAIN LOCK 연쇄 자물쇠 | EPIC | 210 | 콤보 1단계마다 피해 +5% | 콤보 3에서 ×1.20 |
+| TWIN REEL 쌍둥이 릴 | RARE | 180 | 페어가 70% 피해로 한 번 더 | ×1.457 |
+| GILDED SEVEN 금빛 세븐 | LEGENDARY | 430 | 세븐 피해 +40% · 777 골드 +25% | ×1.592 |
+| LAST STAND 최후의 항전 | CURSED | 200 | HP 30% 이하에서 치명타 +20% · 세븐 +40% | ×1.525 |
+| ORACLE LENS 예지 렌즈 | RARE | 170 | 매 웨이브 첫 예고가 확정 페어 | 6/6 웨이브 |
+| BLOOD PACT 혈맹 계약 | EPIC | 230 | 전투 시작 HP −8, 그 웨이브 피해 +25% | 50→42 · pact |
+| STAR FORGE 별의 대장간 | RARE | 190 | 시길 피해 1.5× · 골드 +50% | ×1.503 |
+
+- 효과는 전부 `attackWith` / `evaluateGrid` / `rollPreview` / `startBattle`에 실제로 물려 있다(카드 설명만 있는 유물 없음).
+- 도감은 15종을 **8개씩 2페이지**(데스크톱·폰 모두 `◀ 1/2 ▶`)로 넘긴다. 소유 유물 아이콘은 **소유 순서**로 배치해 4×2 그리드를 넘지 않는다.
+- 아트가 없는 신규 유물은 `relicSigil()`이 육각 판 + 룬으로 그린다(빈칸 없음).
+
+### 검증 (2026-12-17)
+```
+verify_v222.py          36/36   잭팟·카드·유물 실효과·레이아웃(1280×720·374×700)·4개국어
+verify_demo_v222.py     87/87   ZIP 플래그·웨이브5 게이트·폴드6 352×864·390×680·768×1024
+verify_v221.py          19/19   회귀(버전 표기만 v2.2.2로 갱신)
+verify_v22.py           31/31   회귀
+verify_cursed_chip.py    9/9    회귀
+verify_embed_share.py    2/2    크로스오리진 iframe 다운로드·클립보드
+_play 40스핀 + 데모 클리어 실플레이: 콘솔 오류 0
+```
+
+### 배포
+- GitHub Pages: 커밋 `29a8fc6` (`nabdeuk-ai/nabdeuk-ai` `main`) — 라이브 확인(풀 게임 `demo=false`, `?demo=1` `demo=true`, 15종, v2.2.2).
+- itch.io: `cheat-reel-v2.2.2-demo-web.zip`(73파일 · 9.66MB · md5 `9dac76d4b791d001a569088ea800d9f1`) 업로드 → 브라우저 플레이 지정 → 이전 업로드 2건 삭제 → Save. 임베드 id `21536827`. 라이브 부팅 확인.
+- 같은 업로드로 **CURSED CHIP 수정본(12-14 대기분)도 함께 라이브**가 됐다.
 
 ## v2.2.1 핫픽스 (2026-12-12)
 
@@ -186,4 +238,4 @@ python3 tools/verify_demo.py    # (v2.2.1 데모) 웨이브 5 게이트 · ZIP �
 python3 tools/verify_cursed_chip.py  # (v2.2.1 핫픽스 2) CURSED CHIP 리그 +2 · 상한/넛지 해금 회귀
 ```
 
-*v2.2.1 — 2026-12-12 (v2.2 — 2026-12-10)*
+*v2.2.2 — 2026-12-17 (v2.2.1 — 2026-12-12 · v2.2 — 2026-12-10)*
