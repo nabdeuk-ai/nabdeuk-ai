@@ -1034,7 +1034,7 @@ function drawDeskMap() {
   txt(ctx, Math.round(S.hp) + ' / ' + S.maxhp, 296, 230, { size: 14, color: '#c8ffe6', align: 'right' });
   bar(ctx, 40, 238, 256, 9, S.hp / S.maxhp, S.hp / S.maxhp < .3 ? PAL.crim : PAL.em, { r: 3 });
   uLabel(t('map.relics'), 40, 270, { size: 12 });
-  txt(ctx, S.relics.length + ' / 8', 296, 270, { size: 12, color: 'rgba(180,215,245,0.8)', align: 'right' });
+  txt(ctx, S.relics.length + ' / ' + ITEMS.length, 296, 270, { size: 12, color: 'rgba(180,215,245,0.8)', align: 'right' });
   ITEMS.filter(it => S.relics.indexOf(it.id) >= 0).forEach((it, i) => {
     const bx = 40 + (i % 4) * 46, by = 280 + ((i / 4) | 0) * 44;
     ctx.save(); rrPath(ctx, bx, by, 40, 40, 5); ctx.fillStyle = 'rgba(8,16,28,0.92)'; ctx.fill();
