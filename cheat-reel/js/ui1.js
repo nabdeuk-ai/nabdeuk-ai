@@ -8,6 +8,9 @@ const TY = { micro: 12, small: 12.5, body: 13.5, mid: 15, num: 18, h3: 17, h2: 2
 const C_LABEL = 'rgba(182,216,247,0.84)';
 const C_DIM = 'rgba(152,192,226,0.62)';
 const C_VAL = '#eaf6ff';
+/* v2.2.2 — the codex relic shelf pages through the 15-type pool (8 per page),
+   shared by the desktop and the handset layouts. */
+let CODEX_PG = 0;
 
 function uLabel(str, x, y, o) { txt(ctx, str, x, y, Object.assign({ size: TY.micro, color: C_LABEL, letter: ls(1.5), align: 'left' }, o || {})); }
 function uVal(str, x, y, o) { txt(ctx, str, x, y, Object.assign({ size: TY.mid, color: C_VAL, align: 'left' }, o || {})); }
@@ -61,7 +64,7 @@ function uDmg(c, x, y, text, o) {
   c.textAlign = 'center'; c.textBaseline = 'middle';
   c.lineWidth = 4; c.strokeStyle = 'rgba(5,8,15,0.95)';
   c.strokeText(text, 0, 0);
-  c.shadowColor = o.crit ? PAL.gold : col; c.shadowBlur = o.crit ? 20 : 10;
+  c.shadowColor = o.crit ? PAL.gold : (o.glow || col); c.shadowBlur = o.crit ? 20 : (o.glow ? 26 : 10);
   c.fillStyle = col; c.fillText(text, 0, 0);
   c.shadowBlur = 0; c.fillText(text, 0, 0);
   if (o.label) {
@@ -188,6 +191,8 @@ function uFx(dt) {
 function uFloats(dt) {
   for (let i = S.floats.length - 1; i >= 0; i--) {
     const f = S.floats[i];
+    /* v2.2.2 — a chained popup waits its turn before it starts to move */
+    if (f.delay > 0) { f.delay -= dt; continue; }
     f.t += dt;
     const k = f.t / f.life;
     if (k >= 1) { S.floats.splice(i, 1); continue; }
@@ -195,7 +200,7 @@ function uFloats(dt) {
     ctx.save(); ctx.globalAlpha = 1 - k * k;
     /* v2.2 (I3) — the number lands big and settles, 1.35× (crit 1.6×) → 1.00 */
     const pop = 1 + (1 - Math.min(1, k * 4)) * (f.crit ? 0.6 : 0.35);
-    uDmg(ctx, f.x, y, f.text, { col: f.col, crit: f.crit, size: f.size * pop, label: f.label, sub: f.sub });
+    uDmg(ctx, f.x, y, f.text, { col: f.col, crit: f.crit, size: f.size * pop, label: f.label, sub: f.sub, glow: f.glow });
     ctx.restore();
   }
 }
@@ -432,8 +437,7 @@ function drawDeskBattle() {
   const act = S.crew.filter(c => !DEF[c.id].house);
   act.forEach((c, i) => uHeroCard(DL.left, 82 + i * 100, DL.leftW, 92, c, i));
   uLabel(t('common.relics') + '  ' + S.relics.length + '/8', DL.left, 396, { size: 12 });
-  ITEMS.forEach((it, i) => {
-    if (S.relics.indexOf(it.id) < 0) return;
+  ITEMS.filter(it => S.relics.indexOf(it.id) >= 0).forEach((it, i) => {
     const bx = DL.left + (i % 4) * 44, by = 404 + ((i / 4) | 0) * 42;
     ctx.save(); rrPath(ctx, bx, by, 38, 38, 6); ctx.fillStyle = 'rgba(8,16,28,0.92)'; ctx.fill();
     ctx.strokeStyle = rgba(RAR_COL[it.rar], .6); ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
@@ -505,6 +509,7 @@ function drawDeskBattle() {
 
   uFx(UILAST_DT); uFloats(UILAST_DT);
 
+  if (S.jp) uJackpotBanner(496, 314, 1);
   if (S.bossIntro > 0) uBossIntro();
   if (b.over && !b.defeat) uClearCard(rx, 236, rw, 200);
   if (b.defeat) uDefeatOverlay();
@@ -609,6 +614,59 @@ function uClearCard(x, y, w, h) {
   txt(ctx, t('hud.combo', { n: S.combo }), x + w / 2, y + 150, { size: 15, color: 'rgba(200,235,255,0.8)', align: 'center', letter: 1 });
   ctx.restore();
 }
+/* v2.2.2 — the jackpot banner.  One band, one line, an outward ray burst and a
+   short scale pop; it sits in the enemy stage so no reel or button is covered,
+   and it fades itself out (S.jp owns the clock). */
+function uJackpotBanner(cx, cy, scale) {
+  const jp = S && S.jp;
+  if (!jp) return;
+  const s = scale || 1;
+  const tIn = clamp(jp.t / 0.14, 0, 1);
+  const tOut = clamp((jp.t - (jp.dur - 0.24)) / 0.24, 0, 1);
+  const a = Math.min(tIn, 1 - tOut);
+  if (a <= 0.002) return;
+  const pop = 0.90 + 0.10 * easeOutBack(clamp(jp.t / 0.24, 0, 1));
+  const w = 500 * s * pop, h = 100 * s * pop;
+  const boss = jp.kind === 'boss';
+  const col = boss ? PAL.crimHi : PAL.goldHi;
+  const glow = boss ? PAL.crim : PAL.gold;
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  rays(ctx, cx, cy, boss ? 20 : 14, w * (0.75 + Math.sin(jp.t * 9) * 0.04), glow, .45, jp.t * 0.7);
+  ctx.restore();
+  panel(ctx, cx - w / 2, cy - h / 2, w, h, {
+    r: 10, top: boss ? 'rgba(34,8,14,0.93)' : 'rgba(30,20,6,0.93)', bot: 'rgba(8,5,2,0.95)',
+    stroke: rgba(glow, .85), glow: rgba(glow, .55), glowBlur: 30, shadow: false
+  });
+  brackets(ctx, cx - w / 2 + 8 * s, cy - h / 2 + 8 * s, w - 16 * s, h - 16 * s, 20 * s, rgba(glow, .55), Math.max(1, 1.6 * s));
+  neonText(ctx, jp.title, cx, cy - 14 * s, {
+    font: 'Cinzel', weight: 900, size: 34 * s * pop, color: boss ? '#ffe1e7' : '#fff6df',
+    glow, blur: 32, letter: ls(4)
+  });
+  /* v2.2.2 — the golden chain ticks up one step at a time inside the band */
+  const seq = jp.chain || [];
+  if (seq.length) {
+    const step = 0.09, gap = 52 * s;
+    const tw = seq.length * gap;
+    seq.forEach((m, i) => {
+      const t0 = 0.10 + i * step;
+      if (jp.t < t0) return;
+      const age = clamp((jp.t - t0) / 0.18, 0, 1);
+      const last = i === seq.length - 1;
+      const sz = (last ? 27 : 19) * s * (0.72 + 0.28 * easeOutBack(age));
+      txt(ctx, m, cx - tw / 2 + gap * i + gap / 2, cy + 24 * s, {
+        size: sz, color: last ? '#fffdf2' : PAL.goldHi, glow: PAL.gold, blur: last ? 22 : 12,
+        align: 'center', weight: 900, letter: .5
+      });
+    });
+  }
+  /* the running line under the chain says what the chain is */
+  if (jp.sub) txt(ctx, jp.sub, cx + w / 2 - 16 * s, cy - h / 2 + 16 * s, {
+    size: 11 * s, color: boss ? PAL.crimHi : PAL.goldHi, align: 'right', letter: ls(1.6)
+  });
+  ctx.restore();
+}
 function uBossIntro() {
   const k = S.bossIntro / 2.4;
   const a = k > .75 ? (1 - k) / .25 : Math.min(1, k / .25);
@@ -672,8 +730,15 @@ function drawCodex() {
     txt(ctx, t(hh.key + '.fx'), bx + 152, by + 46, { size: TY.micro, color: 'rgba(190,225,250,0.8)', align: 'left', letter: .2 });
   });
 
-  uLabel(t('codex.relics') + '  ' + relics.length + '/8', x + 28, y + 434, { size: 12, color: 'rgba(255,225,170,0.95)' });
-  ITEMS.forEach((it, i) => {
+  uLabel(t('codex.relics') + '  ' + relics.length + '/8', x + 28, y + 434, { size: 12, color: 'rgba(255,225,170,0.95)' });
+  const PER = 8, pages = Math.max(1, Math.ceil(ITEMS.length / PER));
+  if (CODEX_PG >= pages) CODEX_PG = 0;
+  if (pages > 1) {
+    uChip('codexPrev', x + w - 176, y + 420, 32, 22, '◀', PAL.steel, () => { CODEX_PG = (CODEX_PG + pages - 1) % pages; }, { size: 11 });
+    txt(ctx, (CODEX_PG + 1) + ' / ' + pages, x + w - 128, y + 435, { size: 12, color: 'rgba(255,225,170,0.8)', align: 'center', letter: 1 });
+    uChip('codexNext', x + w - 84, y + 420, 32, 22, '▶', PAL.steel, () => { CODEX_PG = (CODEX_PG + 1) % pages; }, { size: 11 });
+  }
+  ITEMS.slice(CODEX_PG * PER, CODEX_PG * PER + PER).forEach((it, i) => {
     const bx = x + 28 + i * 140, by = y + 444;
     const owned = relics.indexOf(it.id) >= 0;
     ctx.save(); ctx.globalAlpha = owned ? 1 : .55;
@@ -957,8 +1022,7 @@ function drawDeskMap() {
   bar(ctx, 40, 238, 256, 9, S.hp / S.maxhp, S.hp / S.maxhp < .3 ? PAL.crim : PAL.em, { r: 3 });
   uLabel(t('map.relics'), 40, 270, { size: 12 });
   txt(ctx, S.relics.length + ' / 8', 296, 270, { size: 12, color: 'rgba(180,215,245,0.8)', align: 'right' });
-  ITEMS.forEach((it, i) => {
-    if (S.relics.indexOf(it.id) < 0) return;
+  ITEMS.filter(it => S.relics.indexOf(it.id) >= 0).forEach((it, i) => {
     const bx = 40 + (i % 4) * 46, by = 280 + ((i / 4) | 0) * 44;
     ctx.save(); rrPath(ctx, bx, by, 40, 40, 5); ctx.fillStyle = 'rgba(8,16,28,0.92)'; ctx.fill();
     ctx.strokeStyle = rgba(RAR_COL[it.rar], .6); ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
@@ -1099,10 +1163,14 @@ function drawDeskDemo() {
     fitText(ctx, desc, cx + 26, cy + 21, 306, { size: 12, color: 'rgba(198,220,242,0.78)', align: 'left', letter: ls(.6), weight: 600 });
   });
 
-  neonText(ctx, t('demo.price'), 640, py + 428, { size: 19, color: '#ffd98a', glow: 'rgba(255,170,40,0.6)', blur: 14, letter: ls(1.6) });
-  btn('demo_again', 420, py + 452, 440, 56, t('demo.play'), { primary: true, size: 16, letter: ls(3), onClick: demoAgain });
-  txt(ctx, t('demo.wish'), 640, py + 532, { size: 11.5, color: 'rgba(255,226,176,0.8)', align: 'center', letter: ls(1) });
-  btn('demo_title', 540, py + 550, 200, 32, t('demo.titlebtn'), { size: 11, onClick: gotoTitle });
+  neonText(ctx, t('demo.price'), 640, py + 414, { size: 19, color: '#ffd98a', glow: 'rgba(255,170,40,0.6)', blur: 14, letter: ls(1.6) });
+  /* v2.2.2 — the build card sits on the clear screen itself: the player has just
+     done the thing they want to post, so the two buttons are right here. */
+  btn('demo_save', 402, py + 430, 226, 40, t('share.save'), { size: 12, letter: ls(1.6), onClick: saveCard });
+  btn('demo_copy', 652, py + 430, 226, 40, t('share.copy'), { size: 12, letter: ls(1.6), onClick: copyCard });
+  btn('demo_again', 420, py + 482, 440, 52, t('demo.play'), { primary: true, size: 16, letter: ls(3), onClick: demoAgain });
+  txt(ctx, t('demo.wish'), 640, py + 556, { size: 11.5, color: 'rgba(255,226,176,0.8)', align: 'center', letter: ls(1) });
+  btn('demo_title', 540, py + 566, 200, 28, t('demo.titlebtn'), { size: 11, onClick: gotoTitle });
   uFooter(null, t('brand.ver'));
 }
 
@@ -1395,9 +1463,63 @@ function drawDeskEnd() {
   if (S) txt(ctx, t('end.stats', { spins: S.statsLine.spins, matches: S.statsLine.matches, nudges: S.statsLine.nudges }), W / 2, 322, {
     size: 13, color: 'rgba(205,230,250,0.75)', align: 'center', letter: .6
   });
-  btn('endNew', 440, 372, 400, 52, t('end.retry'), { primary: true, size: 15, letter: ls(3), onClick: () => gotoArmory('run') });
-  btn('endTitle', 440, 436, 400, 46, t('end.title'), { size: 13, onClick: gotoTitle });
+  if (S) btn('end_save', 340, 348, 190, 34, t('share.save'), { size: 11, letter: ls(1.2), onClick: saveCard });
+  if (S) btn('end_copy', 548, 348, 190, 34, t('share.copy'), { size: 11, letter: ls(1.2), onClick: copyCard });
+  btn('endNew', 440, 392, 400, 50, t('end.retry'), { primary: true, size: 15, letter: ls(3), onClick: () => gotoArmory('run') });
+  btn('endTitle', 440, 450, 400, 44, t('end.title'), { size: 13, onClick: gotoTitle });
   uFooter(null, t('brand.ver'));
+}
+
+/* ------------------------------------------------------------ build card overlay */
+/* v2.2.2 — the card, big enough to read before it is posted: the generated
+   1080×1350 image on the left, the same text that goes to the clipboard on the
+   right, and the two actions plus close. */
+function drawCardDesk() {
+  const img = S && S.cardImg;
+  if (!img) return;
+  ctx.save();
+  ctx.fillStyle = '#02040a'; ctx.fillRect(0, 0, W, H);
+  const ch = 560, cw = ch * 1080 / 1350;
+  const cx0 = 74, cy0 = 80;
+  ctx.save();
+  ctx.shadowColor = 'rgba(255,180,60,0.45)'; ctx.shadowBlur = 46;
+  ctx.drawImage(img, cx0, cy0, cw, ch);
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(255,205,120,0.55)'; ctx.lineWidth = 2;
+  ctx.strokeRect(cx0, cy0, cw, ch);
+
+  const bx = 620, bw = 600;
+  neonText(ctx, t('share.title'), bx, 136, { font: 'Cinzel', weight: 900, size: 26, color: '#fff4d8', glow: PAL.gold, blur: 22, align: 'left', letter: ls(2) });
+  wrapText(t('share.hint'), bx, 172, bw, 20, 12.5, { color: 'rgba(198,224,248,0.82)', maxLines: 2, align: 'left' });
+
+  /* the clipboard text, line for line */
+  panel(ctx, bx - 14, 214, bw + 14, 216, { r: 10, top: 'rgba(10,18,32,0.95)', bot: 'rgba(4,8,16,0.96)', stroke: 'rgba(120,180,235,0.28)', shadow: false });
+  const lines = summaryText(S).split('\n');
+  lines.forEach((ln, i) => {
+    wrapText(ln, bx, 240 + i * 30, bw - 16, 17, 12, { color: i === 0 ? PAL.goldHi : 'rgba(210,232,252,0.9)', maxLines: 1, align: 'left' });
+  });
+
+  btn('card_save', bx - 14, 456, 296, 54, t('share.save'), { primary: true, size: 14, letter: ls(2), onClick: saveCard });
+  btn('card_copy', bx + 294, 456, 292, 54, t('share.copy'), { size: 14, letter: ls(2), onClick: copyCard });
+  btn('card_close', bx - 14, 524, 600, 42, t('share.close'), { size: 12, onClick: closeCard });
+  if (SHARE_MSG) txt(ctx, SHARE_MSG.text, bx + bw / 2 - 7, 594, { size: 12.5, color: PAL.goldHi, align: 'center', letter: .6 });
+  ctx.restore();
+}
+
+/* v2.2.2 — one-line confirmation for the build card actions, on every screen */
+function uShareToast() {
+  if (!SHARE_MSG) return;
+  const phone = MODE === 'phone';
+  const P = (n) => n / PXS;
+  const w = phone ? W - P(40) : 460;
+  const h = phone ? P(44) : 44;
+  const x = phone ? P(20) : (W - w) / 2;
+  const y = phone ? H - P(150) : H - 88;
+  const a = clamp(Math.min(SHARE_MSG.t / 0.2, (3.2 - SHARE_MSG.t) / 0.4), 0, 1);
+  ctx.save(); ctx.globalAlpha = a;
+  panel(ctx, x, y, w, h, { r: 8, top: 'rgba(20,16,6,0.95)', bot: 'rgba(8,6,2,0.96)', stroke: 'rgba(255,205,120,0.6)', shadow: false });
+  txt(ctx, SHARE_MSG.text, x + w / 2, y + h / 2 + 1, { size: phone ? P(11) : 12.5, color: PAL.goldHi, align: 'center', letter: .4 });
+  ctx.restore();
 }
 
 /* ==================================================================

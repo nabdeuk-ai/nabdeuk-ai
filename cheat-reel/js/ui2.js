@@ -126,6 +126,7 @@ function drawPhoneBattle() {
   uGlyphBtn('p_ndn', nx2, ctrlY + half + P(9), nw, half, '▼', PAL.gold, () => nudgeColumn(NUDGESEL, 1), { aim: true });
 
   uFx(UILAST_DT); uFloats(UILAST_DT);
+  if (S.jp) uJackpotBanner(W / 2, P(B.hudH + 112), 0.58);
   if (S.bossIntro > 0) drawBossIntroPhone(P);
   if (b.over && !b.defeat) drawClearCardPhone(P);
   if (b.cutinFull && OPT.fx !== 'off') drawSlashCutin(P);
@@ -358,8 +359,15 @@ function drawCodexPhone(P) {
   });
   cy += 3 * P(46) + P(16);
   uLabel(t('codex.relics') + '  ' + S.relics.length + '/8', x + P(18), cy, { size: P(13), color: 'rgba(255,225,170,0.95)' });
+  const CPER = 8, cpages = Math.max(1, Math.ceil(ITEMS.length / CPER));
+  if (CODEX_PG >= cpages) CODEX_PG = 0;
+  if (cpages > 1) {
+    uChip('pcprev', x + w - P(112), cy - P(12), P(30), P(24), '◀', PAL.steel, () => { CODEX_PG = (CODEX_PG + cpages - 1) % cpages; }, { size: P(11) });
+    txt(ctx, (CODEX_PG + 1) + ' / ' + cpages, x + w - P(62), cy - P(6), { size: P(11), color: 'rgba(255,225,170,0.8)', align: 'center', letter: .5 });
+    uChip('pcnext', x + w - P(46), cy - P(12), P(30), P(24), '▶', PAL.steel, () => { CODEX_PG = (CODEX_PG + 1) % cpages; }, { size: P(11) });
+  }
   cy += P(11);
-  ITEMS.forEach((it, i) => {
+  ITEMS.slice(CODEX_PG * CPER, CODEX_PG * CPER + CPER).forEach((it, i) => {
     const row = (i / 2) | 0, col = i % 2;
     const bx = x + P(18) + col * ((w - P(36)) / 2), by = cy + row * P(44);
     const owned = S.relics.indexOf(it.id) >= 0;
@@ -818,8 +826,8 @@ function drawPhoneEnd() {
   const P = (n) => n / PXS;
   const win = S && S.result === 'victory';
   drawBackground(ctx, win ? 'bg_throne' : 'bg_arcade', T, { zoom: 1.03, dim: .82 });
-  neonText(ctx, win ? t('end.victory') : t('end.defeat'), W / 2, H * 0.30, {
-    font: 'Cinzel', weight: 900, size: P(30), color: win ? '#fff3d4' : '#ffc2cc', glow: win ? PAL.gold : PAL.crim, blur: 28, letter: 2
+  fitText(ctx, win ? t('end.victory') : t('end.defeat'), W / 2, H * 0.30, W - P(28), {
+    font: 'Cinzel', weight: 900, size: P(30), color: win ? '#fff3d4' : '#ffc2cc', glow: win ? PAL.gold : PAL.crim, blur: 28, letter: 2, align: 'center'
   });
   txt(ctx, win ? t('end.victory.sub') : t('end.defeat.sub', { n: S ? S.node : 1 }), W / 2, H * 0.30 + P(46), {
     size: P(13), color: win ? PAL.goldHi : 'rgba(255,185,195,0.9)', align: 'center', letter: .6
@@ -827,8 +835,10 @@ function drawPhoneEnd() {
   if (S) txt(ctx, t('end.stats', { spins: S.statsLine.spins, matches: S.statsLine.matches, nudges: S.statsLine.nudges }), W / 2, H * 0.30 + P(76), {
     size: P(12), color: 'rgba(205,230,250,0.75)', align: 'center'
   });
-  btn('pe_new', 40, H * 0.56, W - 80, P(76), t('end.retry'), { primary: true, size: P(18), letter: ls(2), onClick: () => gotoArmory('run') });
-  btn('pe_title', 40, H * 0.56 + P(90), W - 80, P(68), t('end.title'), { size: P(15), onClick: gotoTitle });
+  btn('pe_save', 40, H * 0.455, (W - 80 - P(10)) / 2, P(46), t('share.save'), { size: P(12), letter: .5, onClick: saveCard });
+  btn('pe_copy', 40 + (W - 80 - P(10)) / 2 + P(10), H * 0.455, (W - 80 - P(10)) / 2, P(46), t('share.copy'), { size: P(12), letter: .5, onClick: copyCard });
+  btn('pe_new', 40, H * 0.56, W - 80, P(70), t('end.retry'), { primary: true, size: P(18), letter: ls(2), onClick: () => gotoArmory('run') });
+  btn('pe_title', 40, H * 0.56 + P(82), W - 80, P(62), t('end.title'), { size: P(15), onClick: gotoTitle });
   txt(ctx, t('brand.ver'), W - 24, H - 20, { size: P(11), color: 'rgba(140,185,220,0.6)', align: 'right' });
 }
 
@@ -847,7 +857,7 @@ function drawPhoneDemo() {
   ctx.restore();
   dust(ctx, T, 16, .4);
 
-  const px = P(14), ph = Math.min(P(520), H * 0.94), py = Math.round(Math.max(H * 0.04, (H - ph) / 2)), pw = W - P(28);
+  const px = P(14), ph = Math.min(P(620), H * 0.92), py = Math.round(Math.max(H * 0.03, (H - ph) / 2)), pw = W - P(28);
   ctx.save(); ctx.globalAlpha = a;
   panel(ctx, px, py, pw, ph, {
     r: 12, stroke: 'rgba(255,205,120,0.55)', glow: 'rgba(255,170,50,0.4)', glowBlur: 22,
@@ -882,21 +892,60 @@ function drawPhoneDemo() {
     ctx.restore();
     txt(ctx, num, cx + P(2), y, { size: P(8.5), color: 'rgba(255,205,120,0.62)', align: 'left', letter: .8 });
     fitText(ctx, head, cx + P(22), y, pw - P(80), { size: P(14), color: '#f6ead2', align: 'left', letter: .3 });
-    fitText(ctx, desc, cx + P(22), y + P(17), pw - P(80), { size: P(10.5), color: 'rgba(198,220,242,0.78)', align: 'left', letter: .1, weight: 600 });
-    y += P(46);
+    fitText(ctx, desc, cx + P(22), y + P(16), pw - P(80), { size: P(10.5), color: 'rgba(198,220,242,0.78)', align: 'left', letter: .1, weight: 600 });
+    y += P(42);
   });
 
   y += P(4);
   hairline(ctx, px + P(34), y, pw - P(68), 'rgba(255,205,120,0.22)');
   y += P(20);
   fitText(ctx, t('demo.price'), W / 2, y, pw - P(40), { size: P(15), color: '#ffd98a', glow: 'rgba(255,170,40,0.6)', blur: P(12), letter: .8, align: 'center' });
-  y += P(18);
-  btn('pd_again', px + P(22), y, pw - P(44), P(62), t('demo.play'), { primary: true, size: P(16), letter: 1.2, onClick: demoAgain });
-  y += P(74);
-  fitText(ctx, t('demo.wish'), W / 2, y, pw - P(44), { size: P(10.5), color: 'rgba(255,226,176,0.8)', align: 'center', letter: .2 });
-  y += P(20);
-  btn('pd_title', W / 2 - P(80), y, P(160), P(42), t('demo.titlebtn'), { size: P(11), onClick: gotoTitle });
+  y += P(26);
+  /* v2.2.2 — build card handoff, two taps, no account */
+  const hw = (pw - P(44) - P(10)) / 2;
+  btn('pd_save', px + P(22), y, hw, P(38), t('share.save'), { size: P(11), letter: .4, onClick: saveCard });
+  btn('pd_copy', px + P(22) + hw + P(10), y, hw, P(38), t('share.copy'), { size: P(11), letter: .4, onClick: copyCard });
+  y += P(46);
+  btn('pd_again', px + P(22), y, pw - P(44), P(54), t('demo.play'), { primary: true, size: P(16), letter: 1.2, onClick: demoAgain });
+  y += P(62);
+  fitText(ctx, t('demo.wish'), W / 2, y, pw - P(44), { size: P(10), color: 'rgba(255,226,176,0.8)', align: 'center', letter: .2 });
+  y += P(16);
+  btn('pd_title', W / 2 - P(80), y, P(160), P(34), t('demo.titlebtn'), { size: P(11), onClick: gotoTitle });
   txt(ctx, t('brand.ver'), W - P(20), H - P(16), { size: P(9), color: 'rgba(140,185,220,0.55)', align: 'right', letter: .2 });
+}
+
+/* ------------------------------------------------------------ phone build card */
+/* v2.2.2 — the card on one column: image on top at full width, the two actions
+   under it, close at the bottom.  Sized in CSS px so a 374-wide handset gets
+   the same layout as a 430-wide one. */
+function drawCardPhone() {
+  const img = S && S.cardImg;
+  if (!img) return;
+  const P = (n) => n / PXS;
+  ctx.save();
+  ctx.fillStyle = '#02040a'; ctx.fillRect(0, 0, W, H);
+  const cw = Math.min(W - P(32), P(340));
+  const ch = cw * 1350 / 1080;
+  const cx0 = (W - cw) / 2;
+  const blockCss = (ch + P(150)) * PXS;
+  const cy0 = P(Math.max(10, (H * PXS - blockCss) / 2));
+  ctx.save();
+  ctx.shadowColor = 'rgba(255,180,60,0.4)'; ctx.shadowBlur = P(26);
+  ctx.drawImage(img, cx0, cy0, cw, ch);
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(255,205,120,0.5)'; ctx.lineWidth = P(1.4);
+  ctx.strokeRect(cx0, cy0, cw, ch);
+
+  let y = cy0 + ch + P(16);
+  fitText(ctx, t('share.hint'), W / 2, y, cw, { size: P(10), color: 'rgba(198,224,248,0.82)', align: 'center', letter: .2 });
+  y += P(18);
+  const hw = (cw - P(10)) / 2;
+  btn('pc_save', cx0, y, hw, P(46), t('share.save'), { primary: true, size: P(11), letter: .4, onClick: saveCard });
+  btn('pc_copy', cx0 + hw + P(10), y, hw, P(46), t('share.copy'), { size: P(11), letter: .4, onClick: copyCard });
+  y += P(54);
+  btn('pc_close', cx0, y, cw, P(40), t('share.close'), { size: P(11), onClick: closeCard });
+  if (SHARE_MSG) txt(ctx, SHARE_MSG.text, W / 2, y + P(54), { size: P(10), color: PAL.goldHi, align: 'center', letter: .3 });
+  ctx.restore();
 }
 
 /* ------------------------------------------------------------ phone crumbs */
@@ -964,10 +1013,12 @@ function uiRender(dt) {
   }
   /* v2.2 — the codex is drawn once, above whatever screen is up (battle, map,
      shop, armory, options, title), instead of only inside the battle pass. */
+  if (S && S.cardOpen) { if (MODE === 'phone') drawCardPhone(); else drawCardDesk(); }
   if (UI.codex) {
     if (MODE === 'phone') drawCodexPhone((n) => n / PXS);
     else drawCodex();
   }
+  if (SHARE_MSG && !(S && S.cardOpen)) uShareToast();
   // tooltip overlay (desktop hover / phone tap)
   if (!UI.codex && UI.tip) { if (MODE === 'phone') uPhoneTip(); else uTooltip(); }
 }

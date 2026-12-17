@@ -256,10 +256,48 @@ function drawSpriteCrop(ctx, key, sx, sy, sw, sh, dx, dy, dw, dh, alpha = 1) {
   ctx.restore();
 }
 function iconIn(ctx, key, cx, cy, size, alpha = 1) {
-  const s = SPR[key]; if (!s) return;
+  const s = SPR[key];
+  /* v2.2.2 — relics that ship without painted art get a procedural sigil
+     instead of a hole in the card (same silhouette, rarity colour, rune). */
+  if (!s) { relicSigil(ctx, key, cx, cy, size, alpha); return; }
   const k = Math.min(size / s.w, size / s.h);
   ctx.save(); ctx.globalAlpha *= alpha;
   ctx.drawImage(s.img, cx - s.w * k / 2, cy - s.h * k / 2, s.w * k, s.h * k);
+  ctx.restore();
+}
+
+const RUNE_FALLBACK = { item_chain_lock: '∞', item_twin_reel: 'Ⅱ', item_gilded_seven: '7', item_last_stand: '✚', item_oracle_lens: '◎', item_blood_pact: '☾', item_star_forge: '★' };
+function relicSigil(ctx, key, cx, cy, size, alpha = 1) {
+  const it = (typeof ITEMS !== 'undefined') ? ITEMS.find(i => i.id === key) : null;
+  if (!it) return;
+  const col = it.col, r = size * 0.44;
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.translate(cx, cy);
+  /* hex plate */
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 3;
+    const x = Math.cos(a) * r, y = Math.sin(a) * r;
+    i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+  }
+  ctx.closePath();
+  const g = ctx.createLinearGradient(0, -r, 0, r);
+  g.addColorStop(0, rgba(col, .28)); g.addColorStop(1, 'rgba(4,8,16,0.92)');
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = rgba(col, .9); ctx.lineWidth = Math.max(1, size * 0.035);
+  ctx.shadowColor = col; ctx.shadowBlur = size * 0.22; ctx.stroke();
+  ctx.shadowBlur = 0;
+  /* inner diamond */
+  ctx.beginPath();
+  ctx.moveTo(0, -r * .52); ctx.lineTo(r * .46, 0); ctx.lineTo(0, r * .52); ctx.lineTo(-r * .46, 0);
+  ctx.closePath(); ctx.strokeStyle = rgba(col, .45); ctx.lineWidth = Math.max(1, size * 0.02); ctx.stroke();
+  /* rune */
+  ctx.fillStyle = '#f6fbff';
+  ctx.font = '900 ' + Math.round(size * 0.42) + 'px Rajdhani, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.shadowColor = col; ctx.shadowBlur = size * 0.18;
+  ctx.fillText(RUNE_FALLBACK[key] || '◇', 0, size * 0.02);
   ctx.restore();
 }
 
@@ -586,7 +624,18 @@ const ITEMS = [
   { id: 'item_cursed_chip', name: 'CURSED CHIP', rar: 'EPIC', col: PAL.mag, price: 240, lines: ['Lose 3 HP per spin.', 'Gain +2 RIG charge.'], tag: 'BLOOD RIG' },
   { id: 'item_neon_magnet', name: 'NEON MAGNET', rar: 'RARE', col: PAL.cyan, price: 150, lines: ['Coins curve to you', 'from across the floor.'], tag: 'GREED' },
   { id: 'item_lucky_clover', name: 'LUCKY CLOVER', rar: 'COMMON', col: PAL.em, price: 90, lines: ['+8% crit chance', 'for the whole squad.'], tag: 'LUCK' },
-  { id: 'item_thunder_battery', name: 'THUNDER CELL', rar: 'RARE', col: PAL.violet, price: 160, lines: ['Awakening charges', 'one wave earlier.'], tag: 'CHARGE' }
+  { id: 'item_thunder_battery', name: 'THUNDER CELL', rar: 'RARE', col: PAL.violet, price: 160, lines: ['Awakening charges', 'one wave earlier.'], tag: 'CHARGE' },
+  /* v2.2.2 — the synergy wave.  Each of these only turns broken when it sits
+     next to something else (combo, pairs, sevens, low HP, the preview, HP for
+     damage), so the shop draws a different run every time instead of the same
+     four staples. */
+  { id: 'item_chain_lock', name: 'CHAIN LOCK', rar: 'EPIC', col: PAL.orange, price: 210, lines: ['+5% damage for every', 'step of the combo.'], tag: 'COMBO', rune: '∞' },
+  { id: 'item_twin_reel', name: 'TWIN REEL', rar: 'RARE', col: PAL.cyan, price: 180, lines: ['Pairs strike again', 'at 70% damage.'], tag: 'DOUBLE', rune: 'Ⅱ' },
+  { id: 'item_gilded_seven', name: 'GILDED SEVEN', rar: 'LEGENDARY', col: PAL.gold, price: 430, lines: ['Sevens hit +40%.', '777 pays +25% gold.'], tag: 'JACKPOT', rune: '7' },
+  { id: 'item_last_stand', name: 'LAST STAND', rar: 'CURSED', col: PAL.crim, price: 200, lines: ['Under 30% HP:', '+20% crit, +40% sevens.'], tag: 'LAST HP', rune: '✚' },
+  { id: 'item_oracle_lens', name: 'ORACLE LENS', rar: 'RARE', col: PAL.violet, price: 170, lines: ['First preview each wave', 'is a guaranteed pair.'], tag: 'SCOUT', rune: '◎' },
+  { id: 'item_blood_pact', name: 'BLOOD PACT', rar: 'EPIC', col: PAL.wine, price: 230, lines: ['−8 HP per battle,', '+25% damage that wave.'], tag: 'PACT', rune: '☾' },
+  { id: 'item_star_forge', name: 'STAR FORGE', rar: 'RARE', col: PAL.lime, price: 190, lines: ['SIGIL hits 1.5×', 'and pays +50% gold.'], tag: 'FORGE', rune: '★' }
 ];
 const RAR_COL = { COMMON: PAL.steel, RARE: PAL.cyan, EPIC: PAL.violet, CURSED: PAL.crim, LEGENDARY: PAL.gold };
 
