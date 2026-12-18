@@ -102,10 +102,18 @@ verify_cursed_chip.py    9/9   회귀
 
 ### 배포
 - GitHub: 커밋 `2168872` (`nabdeuk-ai/nabdeuk-ai` `main`) — Pages 라이브 v2.2.3.
-- itch.io (2026-12-18 08:34~08:52 KST): `dist/cheat-reel-v2.2.3-demo-web.zip`
-  (78파일 · 10.02 MB · md5 `de64444b866e901948521c85189f746a`) 업로드(임베드 id `21559128`) →
-  브라우저 플레이 체크 → 이전 v2.2.2 업로드 삭제 → 커버 **졸리 A안** 교체 → 갤러리 5장
-  (GIF 먼저) → 태그라인·본문 상단 2문단 수정 → Save → 공개 페이지에서 v2.2.3 부팅 확인.
+- itch.io 1차(08:34~08:52 KST): `dist/cheat-reel-v2.2.3-demo-web.zip`(당시 78파일·10.02 MB·
+  md5 `de64444b…`) 업로드(임베드 id `21559128`) → 브라우저 플레이 체크 → 이전 v2.2.2 삭제 →
+  커버 **졸리 A안** 교체 → 갤러리 5장(GIF 선두) → 태그라인·본문 상단 2문단 수정 → Save →
+  공개 페이지에서 v2.2.3 부팅·플레이 확인(09:05까지 정상).
+- **itch 업로드 장애(09:10~)**: 맵 `0/8 → 0/15` 수정본을 다시 올리자 itch가
+  `There was a problem completing your upload.`로 실패하며 **기존 파일까지 목록에서 사라졌다**
+  (공개 페이지 `No file provided to embed`). 같은 ZIP·v2.2.2 원본·2.4MB 축소본·새 브라우저
+  세션으로 6회 재시도 모두 동일 실패, 309B 파일만 Success → itch 쪽 처리 실패/계정 업로드 제한.
+  로컬 ZIP 무결성은 정상(`zipfile testzip` None).
+- 현재 itch 페이지는 309B 안내 파일(`cheat-reel-ping.zip`)을 브라우저 플레이로 걸어 "build update
+  in progress"만 보이는 상태. **복구: `dist/cheat-reel-v2.2.3-demo-web.zip`(72파일·9.66 MB·
+  md5 `eb5ad42b1a9da71188946c7c7b7dcee5`) 업로드 → 브라우저 플레이 체크 → ping 파일 삭제 → Save.**
 - 커버 A안 적용 시점 기준선(2026-12-18 09:00 KST): Views 19 · Browser plays 7 · 7일 노출 509 ·
   클릭 3 · CTR 0.59% · 평가/컬렉션/댓글 0.
 
